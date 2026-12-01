@@ -20,6 +20,7 @@ import { ALL_HEROES, MAIN_SKILL_IDS, isHeroListed, type HeroJson } from './heroe
 import { PRESET_NAME_MAX } from './presetStore';
 import type { SlotState } from './teamEditor';
 import { matchHero, matchSkill, normalizeName, type MatchCandidate } from './advisor/box';
+import { heroNameVi, skillNameVi, teamTermVi } from './vi';
 
 /** 三个营位（顺序 = 存档槽位顺序，与 `EditorState` 一致） */
 export const SCAN_POSITIONS = ['大营', '中军', '前锋'] as const;
@@ -175,7 +176,7 @@ export function parseTeamScanReply(text: string): TeamScanJson {
       /* 试下一个 */
     }
   }
-  throw new Error(`识图结果不是能认的 JSON（原文前 200 字：${asText(src).slice(0, 200)}）`);
+  throw new Error(`Kết quả nhận diện không phải JSON hợp lệ (200 ký tự đầu: ${asText(src).slice(0, 200)}).`);
 }
 
 // ─────────────────────────── 确定性对齐（名字 → 库内 id） ───────────────────────────
@@ -215,9 +216,9 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
   const slots: ScanSlotResult[] = SCAN_POSITIONS.map((position, i) => {
     const hit = findSlot(position);
     const dup = input.filter((s) => asText(s.position) === position).length;
-    if (dup > 1) issues.push({ level: 'error', rule: 'position-dup', message: `「${position}」在识别结果里出现了 ${dup} 次，只取第一条`, slot: i });
+    if (dup > 1) issues.push({ level: 'error', rule: 'position-dup', message: `Vị trí ${teamTermVi(position)} xuất hiện ${dup} lần. Đã dùng kết quả đầu tiên.`, slot: i });
     if (!hit) {
-      issues.push({ level: 'warn', rule: 'position-missing', message: `没读到「${position}」，这个槽位留空（可在配将区补）`, slot: i });
+      issues.push({ level: 'warn', rule: 'position-missing', message: `Không đọc được vị trí ${teamTermVi(position)}. Bạn có thể thêm tướng khi xếp đội.`, slot: i });
       return {
         position,
         raw: { position, heroName: '' },
@@ -241,15 +242,15 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
     const hero =
       (overrideId ? allHeroes.find((h) => h.id === overrideId) : undefined) ?? (m?.id ? allHeroes.find((h) => h.id === m.id) : undefined);
     if (!heroName && !hero) {
-      issues.push({ level: 'warn', rule: 'hero-empty', message: `「${position}」那一行没读到武将名`, slot: i });
+      issues.push({ level: 'warn', rule: 'hero-empty', message: `Không đọc được tên tướng ở vị trí ${teamTermVi(position)}.`, slot: i });
     } else if (!hero) {
       issues.push({
         level: 'error',
         rule: m?.status === 'ambiguous' ? 'hero-ambiguous' : 'hero-unknown',
         message:
           m?.status === 'ambiguous'
-            ? `「${heroName}」库里有 ${m.candidates?.length ?? 0} 个版本，需要你点一下是哪一个`
-            : `库里没有「${heroName}」，这个槽位留空（若截图是 SP / XP 版本，请照抄卡面上的前缀）`,
+            ? `«${heroName}» có ${m.candidates?.length ?? 0} phiên bản. Hãy chọn một phiên bản.`
+            : `Không tìm thấy «${heroName}». Hãy kiểm tra tiền tố SP hoặc XP trên thẻ.`,
         slot: i,
       });
     }
@@ -264,8 +265,8 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
         level: 'warn',
         rule: 'main-skill',
         message:
-          `${hero.name} 的三个战法里没有「${libMainName}」——按游戏顺序把第 1 条「${names[0]}」当主战法处理（不进装配槽）` +
-          `${normalizeName(names[0]) !== normalizeName(libMainName) ? '；若这条其实是装配战法，请在配将区改' : ''}`,
+          `Không nhận diện được chiến pháp chính «${skillNameVi(libMainName)}» của ${heroNameVi(hero.name)}. Đã dùng mục đầu tiên «${skillNameVi(names[0])}» làm chiến pháp chính.` +
+          `${normalizeName(names[0]) !== normalizeName(libMainName) ? ' Nếu đây là chiến pháp trang bị, hãy chỉnh lại trong màn hình xếp đội.' : ''}`,
         slot: i,
       });
     }
@@ -278,7 +279,7 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
       const sm = matchSkill({ name: n }, registry, mainSkills);
       if (sm.status === 'ok' && sm.id) {
         if (extraSkillIds.includes(sm.id)) {
-          issues.push({ level: 'warn', rule: 'skill-dup', message: `${hero?.name ?? position} 重复带了「${n}」，只算一次`, slot: i });
+          issues.push({ level: 'warn', rule: 'skill-dup', message: `${hero ? heroNameVi(hero.name) : teamTermVi(position)} có chiến pháp «${skillNameVi(n)}» bị trùng. Chỉ giữ một lần.`, slot: i });
           return;
         }
         if (extraSkillIds.length >= 2) return;
@@ -293,15 +294,15 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
         rule: sm.status === 'ambiguous' ? 'skill-ambiguous' : sm.status === 'main_skill' ? 'skill-main' : 'skill-unknown',
         message:
           sm.status === 'main_skill'
-            ? `「${n}」是武将主战法，不能作为装配战法（已跳过）`
+            ? `Đã bỏ qua «${skillNameVi(n)}» vì chiến pháp chính không thể trang bị thêm.`
             : sm.status === 'ambiguous'
-              ? `「${n}」有 ${sm.candidates?.length ?? 0} 个相近战法，没敢替你定（已跳过）`
-              : `库里没有战法「${n}」（已跳过）`,
+              ? `Đã bỏ qua «${n}» vì có ${sm.candidates?.length ?? 0} chiến pháp gần giống.`
+              : `Không tìm thấy chiến pháp «${n}». Đã bỏ qua.`,
         slot: i,
       });
     });
     if (names.length && names.length < SCAN_SKILLS) {
-      issues.push({ level: 'warn', rule: 'skill-count', message: `${hero?.name ?? heroName} 只读到 ${names.length} 个战法（应为 3 个）`, slot: i });
+      issues.push({ level: 'warn', rule: 'skill-count', message: `Chỉ đọc được ${names.length} chiến pháp của ${heroNameVi(hero?.name ?? heroName)} (dự kiến 3).`, slot: i });
     }
 
     // ── 红度 / 等级 ──
@@ -310,12 +311,12 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
       ? null
       : Math.max(0, Math.min(5, Math.round(Number(hit.redness))));
     if (redness === null && hero) {
-      issues.push({ level: 'warn', rule: 'redness', message: `${hero.name} 的红度（星数）没看清，先按 0 红存，可在配将区改`, slot: i });
+      issues.push({ level: 'warn', rule: 'redness', message: `Không đọc rõ sao đỏ của ${heroNameVi(hero.name)}. Tạm lưu 0 sao đỏ, có thể chỉnh khi xếp đội.`, slot: i });
     }
 
     // 下架 / 主战法未实现：不影响落库，但确认卡要标一句（避免「识别对了却搜不到」）
     const listed = hero ? isHeroListed(hero) : false;
-    const warn = hero && !listed ? (hero.mainSkillId ? '主战法已实现但暂时下架（模拟偏低）' : '主战法未实现（不能进模拟）') : undefined;
+    const warn = hero && !listed ? (hero.mainSkillId ? 'Tướng thử nghiệm. Kết quả mô phỏng có thể thấp.' : 'Chưa mô phỏng chiến pháp chính nên chưa thể dùng tướng này.') : undefined;
 
     return {
       position,
@@ -342,7 +343,7 @@ export function matchTeamScan(raw: TeamScanJson, opts: MatchTeamScanOpts = {}): 
       const owner = used.get(id);
       if (owner && owner !== s.heroName) {
         const label = registry[id]?.name ?? id;
-        issues.push({ level: 'warn', rule: 'skill-team-dup', message: `战法「${label}」在队内重复（${owner} / ${s.heroName}）`, slot: i });
+        issues.push({ level: 'warn', rule: 'skill-team-dup', message: `Trùng chiến pháp «${skillNameVi(label)}» trong đội (${heroNameVi(owner)} / ${heroNameVi(s.heroName)}).`, slot: i });
       } else used.set(id, s.heroName);
     }
   });
@@ -384,7 +385,7 @@ export function toSlotStates(res: TeamScanResult): SlotState[] {
 export function scanSummaryText(res: TeamScanResult): string {
   const skills = res.slots.reduce((n, s) => n + s.extraSkillIds.length + (s.mainSkillId ? 1 : 0), 0);
   const bad = res.slots.filter((s) => !s.heroId).length;
-  return `${res.heroCount} 将 · ${skills} 战法${bad ? ` · ${bad} 个槽位没认出来` : ''}`;
+  return `${res.heroCount} tướng · ${skills} chiến pháp${bad ? ` · ${bad} ô chưa nhận diện` : ''}`;
 }
 
 /** 有没有 error 级问题（确认卡用来决定是否提示“先修一下”） */

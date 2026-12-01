@@ -1,5 +1,67 @@
 import catalogSkillNames from './data/skill_names_vi.json';
 import catalogSkillDescriptions from './data/skill_descriptions_vi.json';
+import teamDetails from './data/team_details_vi.json';
+
+const teamTerms: Record<string, string> = {
+  大营: 'Đại doanh', 中军: 'Trung quân', 前锋: 'Tiền phong', 侍卫: 'Lính luyện tập',
+  汉: 'Hán', 魏: 'Ngụy', 蜀: 'Thục', 吴: 'Ngô', 群: 'Quần', 晋: 'Tấn',
+  骑: 'Kỵ', 步: 'Bộ', 弓: 'Cung', 骑兵: 'Kỵ binh', 步兵: 'Bộ binh', 弓兵: 'Cung binh',
+  骑兵系: 'Hệ kỵ binh', 步兵系: 'Hệ bộ binh', 弓兵系: 'Hệ cung binh',
+  长弓兵: 'Trường cung binh', 弩兵: 'Nỏ binh', 死士: 'Tử sĩ', 连弩兵: 'Liên nỏ binh',
+  火矢兵: 'Hỏa tiễn binh', 无当飞军: 'Vô Đương Phi Quân', 乡勇弓手: 'Hương Dũng cung thủ',
+  丹阳兵: 'Đan Dương binh', 黄巾长弓: 'Hoàng Cân trường cung', 解烦兵: 'Giải Phiền binh',
+  白波长弓: 'Bạch Ba trường cung', 黑山长弓: 'Hắc Sơn trường cung', 耕战营: 'Canh Chiến doanh',
+  青囊兵: 'Thanh Nang binh', 重步兵: 'Trọng bộ binh', 长枪兵: 'Trường thương binh',
+  禁卫: 'Cấm vệ', 藤甲兵: 'Đằng giáp binh', 蛮兵: 'Man binh', 飞熊军: 'Phi Hùng quân', 舷卫: 'Thuyền vệ',
+  黄巾兵: 'Hoàng Cân binh', 大戟士: 'Đại Kích sĩ', 白毦兵: 'Bạch Nhĩ binh', 乡勇步卒: 'Hương Dũng bộ tốt',
+  白波轻步: 'Bạch Ba khinh bộ', 黑山轻步: 'Hắc Sơn khinh bộ', 陷阵营: 'Hãm Trận doanh',
+  黄巾轻步: 'Hoàng Cân khinh bộ', 重垣军: 'Trọng Viên quân', 白衣死士: 'Bạch Y tử sĩ',
+  重骑兵: 'Trọng kỵ binh', 轻骑兵: 'Khinh kỵ binh', 弓骑兵: 'Cung kỵ binh', 铁骑兵: 'Thiết kỵ binh',
+  象兵: 'Tượng binh', 羽林骑: 'Vũ Lâm kỵ', 白马义从: 'Bạch Mã Nghĩa Tòng', 虎豹骑: 'Hổ Báo kỵ',
+  乡勇轻骑: 'Hương Dũng khinh kỵ', 黄巾轻骑: 'Hoàng Cân khinh kỵ', 白波轻骑: 'Bạch Ba khinh kỵ',
+  黑山轻骑: 'Hắc Sơn khinh kỵ', 西凉铁骑: 'Tây Lương thiết kỵ', 伏龙军: 'Phục Long quân', 木牛流马: 'Mộc Ngưu Lưu Mã',
+  守备: 'Thủ Bị', 利刃: 'Lợi Nhẫn', 列阵: 'Liệt Trận', 勇毅: 'Dũng Nghị', 文韬: 'Văn Thao',
+  地利: 'Địa Lợi', 齐射: 'Tề Xạ', 直射: 'Trực Xạ', 散射: 'Tán Xạ', 迂回: 'Vu Hồi',
+  出奇: 'Xuất Kỳ', 疾行: 'Tật Hành', 难测: 'Nan Trắc', 扰后: 'Nhiễu Hậu', 挫锐: 'Tỏa Nhuệ',
+  长兵: 'Trường binh', 其他: 'Khác', 刀: 'Đao', 扇: 'Quạt', 剑: 'Kiếm',
+  狰角枪: 'Tranh Giác Thương', 屈卢: 'Khuất Lô', 戚: 'Thích', 少府: 'Thiếu Phủ', 彤素: 'Đồng Tố',
+  冥山勾月: 'Minh Sơn Câu Nguyệt', 惊鲵: 'Kinh Nghê', 真刚: 'Chân Cương', 别鸣: 'Biệt Minh',
+  博浪: 'Bác Lãng', 仁风: 'Nhân Phong', 铭鸿: 'Minh Hồng', 锟铻: 'Côn Ngô', 悬翦: 'Huyền Tiễn',
+  徐氏匕首: 'Từ Thị Chủy Thủ', 旌阳万仞: 'Tinh Dương Vạn Nhận', 承影: 'Thừa Ảnh', 游飘: 'Du Phiêu',
+  掩日: 'Yểm Nhật', 乌号: 'Ô Hiệu', 钜黍: 'Cự Thử', 螣蛇: 'Đằng Xà', 位至三公: 'Vị Chí Tam Công',
+  金鸠: 'Kim Cưu', 大将: 'Đại Tướng', 泰阿: 'Thái A', 大橹: 'Đại Lỗ', 比翼: 'Tỷ Dực',
+  障日: 'Chướng Nhật', 千钧: 'Thiên Quân', 龙鳞: 'Long Lân', 貅猊: 'Hưu Nghê', 元戎: 'Nguyên Nhung',
+  神锋: 'Thần Phong', 沧海: 'Thương Hải', 星汉: 'Tinh Hán', 山君: 'Sơn Quân', 天问: 'Thiên Vấn',
+  镂影: 'Lũ Ảnh', 奋髯: 'Phấn Nhiêm', 奔袭: 'Bôn Tập', 不屈: 'Bất Khuất', 不懈: 'Bất Giải',
+  沉稳: 'Trầm Ổn', 筹算: 'Trù Toán', 艮止: 'Cấn Chỉ', 惑言: 'Hoặc Ngôn', 击虚: 'Kích Hư',
+  机敏: 'Cơ Mẫn', 济世: 'Tế Thế', 坚忍: 'Kiên Nhẫn', 坚毅: 'Kiên Nghị', 戒备: 'Giới Bị',
+  亢厉: 'Kháng Lệ', 灵动: 'Linh Động', 破敌: 'Phá Địch', 强击: 'Cường Kích', 强韧: 'Cường Nhận',
+  清毅: 'Thanh Nghị', 驱火: 'Khu Hỏa', 仁心: 'Nhân Tâm', 善谋: 'Thiện Mưu', 识破: 'Thức Phá',
+  熟虑: 'Thục Lự', 天资: 'Thiên Tư', 威势: 'Uy Thế', 稳固: 'Ổn Cố', 无畏: 'Vô Úy',
+  陷阵: 'Hãm Trận', 骁锐: 'Kiêu Nhuệ', 蓄锐: 'Súc Nhuệ', 选锋: 'Tuyển Phong',
+  炫惑: 'Huyễn Hoặc', 英勇: 'Anh Dũng', 颖悟: 'Dĩnh Ngộ', 至策: 'Chí Sách',
+  勇猛: 'Dũng Mãnh', 再战: 'Tái Chiến', 奇袭: 'Kỳ Tập', 不移: 'Bất Di', 英才: 'Anh Tài',
+  盛气: 'Thịnh Khí', 安贞: 'An Trinh', 抖擞: 'Chấn Hưng', 先知: 'Tiên Tri', 睚眦: 'Nhai Tí',
+  机先: 'Cơ Tiên', 妙算: 'Diệu Toán', 谋断: 'Mưu Đoán', 逐胜: 'Trục Thắng', 穿杨: 'Xuyên Dương',
+  豪纵: 'Hào Túng', 炎势: 'Viêm Thế', 燮理: 'Tiếp Lý', 鸠佑: 'Cưu Hựu', 护主: 'Hộ Chủ',
+  明镜: 'Minh Kính', 强固: 'Cường Cố', 避险: 'Tị Hiểm', 矜节: 'Căng Tiết', 阵舞: 'Trận Vũ',
+  破障: 'Phá Chướng', 慑心: 'Nhiếp Tâm', 迅猛: 'Tấn Mãnh', 迸发: 'Bùng Phát', 劲弩: 'Kình Nỏ',
+  破浪: 'Phá Lãng', 归心: 'Quy Tâm', 虎啸: 'Hổ Khiếu', 观星: 'Quan Tinh', 穿影: 'Xuyên Ảnh',
+  奋武: 'Phấn Vũ', 默认: 'Mặc định',
+  陈寿: 'Trần Thọ', 出师: 'Xuất Sư', 持重: 'Trì Trọng', 争先: 'Tranh Tiên', 纵横: 'Tung Hoành',
+  精进: 'Tinh Tiến', 砥砺: 'Để Lệ', 敏学: 'Mẫn Học', 昂扬: 'Ngang Dương', 审慎: 'Thẩm Thận',
+  征募: 'Trưng Mộ', 长驱: 'Trường Khu', 拔城: 'Bạt Thành', 攻: 'Công', 防: 'Thủ', 谋: 'Mưu', 速: 'Tốc', 俭: 'Kiệm',
+};
+
+export function teamTermVi(source: string): string {
+  if (Object.hasOwn(teamTerms, source)) return teamTerms[source];
+  return source.includes('·') ? source.split('·').map((part) => teamTermVi(part.trim())).join(' · ') : source;
+}
+
+/** Source catalog text stays canonical for the simulator and saved teams. */
+export function teamDetailVi(source: string): string {
+  return (teamDetails as Record<string, string>)[source] ?? source;
+}
 
 const heroNames: Record<string, string> = {
   十常侍: 'Thập Thường Thị', 关兴: 'Quan Hưng', 张苞: 'Trương Bào',

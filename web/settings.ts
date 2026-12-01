@@ -249,16 +249,16 @@ function buildModal(): HTMLElement {
         } catch {
           /* 忽略 */
         }
-        showNotice('已清空跑批缓存');
+        showNotice('Đã xóa bộ nhớ đệm mô phỏng');
       } else if (kind === 'session') {
         clearSession(store);
-        showNotice('已清空当前会话（刷新后从空白开始）');
+        showNotice('Đã xóa phiên hiện tại. Tải lại trang để bắt đầu phiên mới.');
       } else if (kind === 'profile') {
         clearProfile(store);
-        showNotice('已清空偏好档案');
+        showNotice('Đã xóa hồ sơ tùy chọn');
       } else if (kind === 'box') {
         clearBoxStore(store);
-        showNotice(`已清空我的 box（当前 ${loadBoxStore(store).profiles.length} 个档案）`);
+        showNotice(`Đã xóa kho của bạn (hiện có ${loadBoxStore(store).profiles.length} hồ sơ)`);
       }
       return;
     }

@@ -24,7 +24,7 @@ import { slotDetailHtml } from './presetPanel';
 import { createBattleView, type BattleViewOpts } from './battleView';
 import { createBattleSummary, createStatsView, type SummaryOpts } from './battleSummary';
 import { SKILL_REGISTRY } from '../src/data/skills';
-import { skillNameVi, skillTypesVi } from './vi';
+import { heroNameVi, skillNameVi, teamTermVi } from './vi';
 
 const MAX_ROUNDS = 8;
 
@@ -93,12 +93,7 @@ function randomDSkills(count = 3): string[] {
 }
 
 const RED_POSITIONS: General['position'][] = ['大营', '中军', '前锋'];
-const TYPE_NAME: Record<string, string> = { cavalry: '骑兵', infantry: '步兵', archer: '弓兵' };
-const SKILL_TYPE_NAME: Record<string, string> = skillTypesVi;
-
-function typeName(t: string): string {
-  return SKILL_TYPE_NAME[t] ?? t;
-}
+const TYPE_NAME: Record<string, string> = { cavalry: 'Kỵ binh', infantry: 'Bộ binh', archer: 'Cung binh' };
 
 // ─── 挂载状态 ───
 let app: HTMLElement;
@@ -209,7 +204,7 @@ function renderLabTeam(): void {
   bonus.className = 'btn ghost team-bonus';
   bonus.type = 'button';
   bonus.textContent = 'Thưởng đội';
-  bonus.onclick = () => openTroopBonusPanel('我方', state.red);
+  bonus.onclick = () => openTroopBonusPanel('Phe ta', state.red);
   const clear = document.createElement('button');
   clear.className = 'btn ghost team-clear';
   clear.type = 'button';
@@ -260,7 +255,7 @@ function refreshPool(): void {
 
 /** 敌方名称：木桩队伍模式下是预设名，否则「侍卫」（战报/分析页标签共用） */
 function enemyLabel(): string {
-  return dummyTeam ? `木桩·${dummyTeam.name}` : '侍卫';
+  return dummyTeam ? `Mục tiêu · ${dummyTeam.name}` : 'Lính luyện tập';
 }
 
 function bindGuardPanel(): void {
@@ -294,20 +289,20 @@ function renderRightPanel(): void {
     const team = dummyTeam;
     const count = team.slots.filter((s) => s.heroId).length;
     const swapBtn = pickDummy
-      ? `<button class="btn ghost gd-pick" type="button" title="从阵容预设里换一支队伍当木桩">Đổi đội mục tiêu</button>`
+      ? `<button class="btn ghost gd-pick" type="button" title="Chọn đội khác làm mục tiêu">Đổi đội mục tiêu</button>`
       : '';
     guardPanel.innerHTML = `
       <div class="gd-head">
         <h2>Đội mục tiêu</h2>
         ${swapBtn}
-        <button class="btn ghost gd-switch" type="button" title="改用可自由调四维的侍卫木桩">Dùng lính luyện tập</button>
+        <button class="btn ghost gd-switch" type="button" title="Dùng lính luyện tập có chỉ số tùy chỉnh">Dùng lính luyện tập</button>
       </div>
       <div class="gd-title">
         <span class="pi-no">#${team.no}</span>
         <span class="gd-name" title="${team.name}">${team.name}</span>
       </div>
       <div class="pd-slots">${team.slots.map((s, i) => slotDetailHtml(s, i)).join('')}</div>
-      <div class="gd-note">模拟时敌方＝该预设 ${count} 将（士气 120）</div>
+      <div class="gd-note">Mục tiêu có ${count} tướng và 120 sĩ khí khi mô phỏng.</div>
     `;
     guardPanel.querySelector('.gd-switch')!.addEventListener('click', () => {
       setDummyPreset(null);
@@ -318,7 +313,7 @@ function renderRightPanel(): void {
   }
   const troopOn = (t: TroopType) => (guard.troopType === t ? ' class="on"' : '');
   const pickBtn = pickDummy
-    ? `<button class="btn ghost gd-pick" type="button" title="从阵容预设里挑一支队伍当木桩（也可以在主站「预设」里点「设为木桩队伍」）">Chọn đội mục tiêu</button>`
+    ? `<button class="btn ghost gd-pick" type="button" title="Chọn một đội mẫu làm mục tiêu">Chọn đội mục tiêu</button>`
     : '';
   guardPanel.innerHTML = `
     <div class="gd-head">
@@ -436,10 +431,10 @@ function mathStats(values: number[]): { sum: number; avg: number; max: number; m
 }
 
 const SHARE_META: Array<{ key: keyof Share; label: string; color: string }> = [
-  { key: 'attack', label: '普攻', color: '#c9a063' },
-  { key: 'main', label: '主战法', color: '#e06c5a' },
-  { key: 'extra1', label: '携带战法一', color: '#5a8fc9' },
-  { key: 'extra2', label: '携带战法二', color: '#6bbf6b' },
+  { key: 'attack', label: 'Đánh thường', color: '#c9a063' },
+  { key: 'main', label: 'Chiến pháp chính', color: '#e06c5a' },
+  { key: 'extra1', label: 'Chiến pháp trang bị 1', color: '#5a8fc9' },
+  { key: 'extra2', label: 'Chiến pháp trang bị 2', color: '#6bbf6b' },
 ];
 
 /** 手写 SVG 饼图（零依赖） */
@@ -477,7 +472,7 @@ function collectMyTeam(): General[] {
 
 export function runOne(seed: number): BattleReport {
   const my = collectMyTeam();
-  if (my.length === 0) throw new Error('我方至少需要 1 名武将');
+  if (my.length === 0) throw new Error('Phe ta cần ít nhất 1 tướng.');
   const enemy = dummyTeam ? buildDummyTeam() : buildGuardTeam();
   return runBattle({ myTeam: my, enemyTeam: enemy, seed, maxRounds: MAX_ROUNDS });
 }
@@ -498,7 +493,7 @@ export function simulate(count: SimRunCount): void {
   try {
     const seeds: number[] = [];
     for (let i = 0; i < count; i++) seeds.push(Math.floor(Math.random() * 1000000));
-    seedInfo.textContent = `${seeds[0]} …（共 ${count} 个种子）`;
+    seedInfo.textContent = `${seeds[0]} … (${count} mã)`;
     lastReports = seeds.map((s) => runOne(s));
     showAnalysis();
   } catch (e) {
@@ -539,10 +534,10 @@ function renderAnalysis(): void {
   head.appendChild(back);
 
   const tabs: Array<[AnalysisTab, string]> = [
-    ['analysis', '伤害分析'],
-    ['summary', '简略战报'],
-    ['stats', '统计'],
-    ['detail', '战报详情'],
+    ['analysis', 'Phân tích sát thương'],
+    ['summary', 'Tóm tắt'],
+    ['stats', 'Thống kê'],
+    ['detail', 'Chiến báo chi tiết'],
   ];
   const tabBar = document.createElement('div');
   tabBar.className = 'la-tabs';
@@ -566,7 +561,7 @@ function renderAnalysis(): void {
   if (lastReports.length > 1 && analysisTab !== 'analysis') {
     const sel = document.createElement('select');
     sel.innerHTML = lastReports
-      .map((r, i) => `<option value="${i}"${i === analysisPick ? ' selected' : ''}>第 ${i + 1} 场（种子 ${r.seed}，${resultName(r.result)}）</option>`)
+      .map((r, i) => `<option value="${i}"${i === analysisPick ? ' selected' : ''}>Trận ${i + 1} (mã ${r.seed}, ${resultName(r.result)})</option>`)
       .join('');
     sel.addEventListener('change', () => {
       analysisPick = Number(sel.value);
@@ -594,16 +589,16 @@ function renderAnalysis(): void {
 
 function summaryOpts(): SummaryOpts {
   const e = enemyLabel();
-  return { myLeft: true, myLabel: '我方', enemyLabel: e, resultLabels: { win: '我方胜利', loss: `${e}胜利` } };
+  return { myLeft: true, myLabel: 'Phe ta', enemyLabel: e, resultLabels: { win: 'Phe ta thắng', loss: `${e} thắng` } };
 }
 
 function viewOpts(): BattleViewOpts {
   const e = enemyLabel();
-  return { myLabel: '我方', enemyLabel: e, resultWin: '我方胜利', resultLoss: `${e}胜利` };
+  return { myLabel: 'Phe ta', enemyLabel: e, resultWin: 'Phe ta thắng', resultLoss: `${e} thắng` };
 }
 
 function resultName(r: BattleReport['result']): string {
-  return r === 'win' ? '胜' : r === 'loss' ? '败' : '平';
+  return r === 'win' ? 'Thắng' : r === 'loss' ? 'Thua' : 'Hòa';
 }
 
 /** 伤害分析：队伍统计 + 每将卡片（场均伤害 + 饼图 + 数学统计）+ 敌方侍卫折叠 */
@@ -647,7 +642,7 @@ function renderDamageAnalysis(container: HTMLElement): void {
     card.innerHTML = `
       <div class="sc-head">
         <img class="sc-avatar" src="${avatarSrc(heroIdOf(g))}" alt="" onerror="this.style.display='none'" />
-        <span>${g.name}</span><span class="sc-pos">${g.position ?? '前锋'} · Lv${g.level ?? 40}</span>
+        <span>${heroNameVi(g.name)}</span><span class="sc-pos">${teamTermVi(g.position ?? '前锋')} · Lv${g.level ?? 40}</span>
         <span class="sc-main-skill">${mainId ? skillNameVi(SKILL_REGISTRY[mainId]?.name ?? '') : 'Chưa có chiến pháp chính'}</span>
       </div>
       <div class="sc-body">
@@ -661,12 +656,12 @@ function renderDamageAnalysis(container: HTMLElement): void {
             .join('')}
         </div>
       </div>
-      <div class="sc-foot"><span>场均伤害</span><span class="sc-total">${fmt(ms.avg)}</span></div>
+      <div class="sc-foot"><span>Sát thương trung bình</span><span class="sc-total">${fmt(ms.avg)}</span></div>
       <table class="math-table">
-        <tr><td>总伤害</td><td>${fmt(ms.sum)}</td><td>单场最高</td><td>${fmt(ms.max)}</td></tr>
-        <tr><td>单场最低</td><td>${fmt(ms.min)}</td><td>标准差</td><td>${fmt(ms.std)}</td></tr>
-        <tr><td>变异系数</td><td>${(ms.cv * 100).toFixed(1)}%</td><td>中位数</td><td>${fmt(ms.median)}</td></tr>
-        <tr><td>场均承伤</td><td>${fmt(takenAvg)}</td><td>场均治疗</td><td>${fmt(healedAvg)}</td></tr>
+        <tr><td>Tổng sát thương</td><td>${fmt(ms.sum)}</td><td>Cao nhất</td><td>${fmt(ms.max)}</td></tr>
+        <tr><td>Thấp nhất</td><td>${fmt(ms.min)}</td><td>Độ lệch chuẩn</td><td>${fmt(ms.std)}</td></tr>
+        <tr><td>Hệ số biến thiên</td><td>${(ms.cv * 100).toFixed(1)}%</td><td>Trung vị</td><td>${fmt(ms.median)}</td></tr>
+        <tr><td>Sát thương chịu trung bình</td><td>${fmt(takenAvg)}</td><td>Hồi quân trung bình</td><td>${fmt(healedAvg)}</td></tr>
       </table>
     `;
     cards.appendChild(card);
@@ -685,15 +680,16 @@ function renderDamageAnalysis(container: HTMLElement): void {
         d += dealtDamage(r, g.id);
         t += takenDamage(r, g.id);
       }
-      return `<tr><td>${g.position} ${g.name}</td><td>${fmt(d / n)}</td><td>${fmt(t / n)}</td></tr>`;
+      const name = dummyTeam ? heroNameVi(g.name) : teamTermVi(g.name);
+      return `<tr><td>${teamTermVi(g.position)} ${name}</td><td>${fmt(d / n)}</td><td>${fmt(t / n)}</td></tr>`;
     })
     .join('');
   const enemySummary = dummyTeam
-    ? `敌方木桩队伍「${dummyTeam.name}」场均 造成 / 受到 伤害`
-    : `敌方侍卫（${typeName(guard.troopType)} ×3）场均 造成 / 受到 伤害`;
+    ? `Sát thương trung bình của đội mục tiêu «${dummyTeam.name}»`
+    : `Sát thương trung bình của lính luyện tập (${TYPE_NAME[guard.troopType]} ×3)`;
   gs.innerHTML = `
     <summary>${enemySummary}</summary>
-    <table><thead><tr><th>单位</th><th>场均造成</th><th>场均受到</th></tr></thead><tbody>${enemyRows}</tbody></table>
+    <table><thead><tr><th>Đơn vị</th><th>Trung bình gây ra</th><th>Trung bình nhận</th></tr></thead><tbody>${enemyRows}</tbody></table>
   `;
   container.appendChild(gs);
 }
@@ -749,8 +745,8 @@ export function mountDamageLab(root: HTMLElement, opts: DamageLabOptions): void 
   controlBar = document.createElement('footer');
   controlBar.className = 'control-bar lab-control';
   controlBar.innerHTML = `
-    <label title="随机种子由系统自动生成，每次模拟都会更换">Mã ngẫu nhiên <span class="fixed" id="lab-seed">Tự động</span></label>
-    <label>Sĩ khí phe ta <input type="number" id="lab-morale" value="${myMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
+    <label title="Mỗi lần mô phỏng tạo mã ngẫu nhiên mới">Mã ngẫu nhiên <span class="fixed" id="lab-seed">Tự động</span></label>
+    <label>Sĩ khí phe ta <input type="number" id="lab-morale" value="${myMorale}" min="80" max="140" title="Sĩ khí 120 tương ứng hệ số kích hoạt chiến pháp 1,12" /></label>
     <span class="spacer"></span>
     <button id="sim-10" class="btn">Mô phỏng 10 trận</button>
     <button id="sim-50" class="btn primary">Mô phỏng 50 trận</button>

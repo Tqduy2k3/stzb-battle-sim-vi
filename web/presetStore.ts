@@ -11,6 +11,7 @@
  * - 纯逻辑、无 DOM：存储用 `PresetStorage` 注入，便于单测用内存实现。
  */
 import type { SlotState } from './teamEditor';
+import { searchKeyVi } from './vi';
 import { normalizeDeputy } from './deputy';
 import { CHENSHOU_BY_ID } from '../src/data/chenshouFeatures';
 
@@ -52,7 +53,7 @@ export const PRESET_NAME_MAX = 20;
 
 export const EMPTY_PRESET_FILE: PresetFile = { maxNo: 0, list: [] };
 
-export const SIDE_LABEL: Record<TeamSide, string> = { red: '红队', blue: '蓝队' };
+export const SIDE_LABEL: Record<TeamSide, string> = { red: 'Đội đỏ', blue: 'Đội xanh' };
 
 /** 取默认存储（localStorage 不可用时返回 null → 静默降级为「不持久化」） */
 export function defaultStorage(): PresetStorage | null {
@@ -223,9 +224,9 @@ export function findSameName(file: PresetFile, name: string, side: TeamSide, exc
  */
 export function nameError(raw: string, file: PresetFile, side: TeamSide, excludeId?: string): string | null {
   const name = normalizeName(raw);
-  if (!name) return '预设名不能为空';
+  if (!name) return 'Hãy nhập tên đội mẫu.';
   if (findSameName(file, name, side, excludeId)) {
-    return `${SIDE_LABEL[side]}已有同名预设「${name}」，换个名字或直接覆盖`;
+    return `${SIDE_LABEL[side]}đã có đội mẫu «${name}». Đổi tên hoặc lưu đè.`;
   }
   return null;
 }
@@ -237,16 +238,16 @@ export function nameError(raw: string, file: PresetFile, side: TeamSide, exclude
  * 空查询返回全部（按编号升序）。
  */
 export function searchPresets(list: TeamPreset[], query: string, heroNameOf?: (heroId: string) => string): TeamPreset[] {
-  const q = fold(query);
+  const q = searchKeyVi(query.trim());
   const sorted = sortPresets(list);
   if (!q) return sorted;
   const noMatch = /^#?(\d+)$/.exec(q);
   return sorted.filter((p) => {
     if (noMatch && String(p.no) === noMatch[1]) return true;
-    if (fold(p.name).includes(q)) return true;
+    if (searchKeyVi(p.name).includes(q)) return true;
     if (heroNameOf) {
       for (const s of p.slots) {
-        if (s.heroId && fold(heroNameOf(s.heroId)).includes(q)) return true;
+        if (s.heroId && searchKeyVi(heroNameOf(s.heroId)).includes(q)) return true;
       }
     }
     return false;

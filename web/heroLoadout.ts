@@ -19,12 +19,13 @@ import { TRAIT_SLOTS_MAX, traitsFor, type GeneralTrait, type SecondaryTroopType 
 import type { TreasureLoadout } from '../src/engine/types';
 import { freePointBudget } from './heroes';
 import type { SlotState } from './teamEditor';
+import { skillNameVi, teamTermVi } from './vi';
 
 export const HERO_CONFIG_KEY = 'stzb_hero_config_v1';
 /** 每名武将最多保存几套方案（用户口径「1 2 3…」，6 套够日常轮换，也压得住面板高度） */
 export const PLAN_MAX = 6;
 /** 方案显示名（按保存顺序即编号；删中间项后后面的前移） */
-export const PLAN_NAMES = ['方案一', '方案二', '方案三', '方案四', '方案五', '方案六'] as const;
+export const PLAN_NAMES = ['Cấu hình 1', 'Cấu hình 2', 'Cấu hình 3', 'Cấu hình 4', 'Cấu hình 5', 'Cấu hình 6'] as const;
 
 export type FreePoints = SlotState['freePoints'];
 
@@ -219,13 +220,13 @@ export function savePlan(heroId: string, raw: Loadout): { ok: true; plan: HeroPl
   const loadout = normalizeLoadout(heroId, raw);
   const file = readFile();
   const list = file.plans[heroId] ?? [];
-  if (list.length >= PLAN_MAX) return { ok: false, error: `最多保存 ${PLAN_MAX} 套方案，先删掉不用的再存` };
+  if (list.length >= PLAN_MAX) return { ok: false, error: `Chỉ lưu được ${PLAN_MAX} cấu hình. Hãy xóa một cấu hình trước khi lưu thêm.` };
   if (list.some((p) => JSON.stringify(p.loadout) === JSON.stringify(loadout))) {
-    return { ok: false, error: '这套配置已经存过了，改点东西再存新的' };
+    return { ok: false, error: 'Cấu hình này đã được lưu.' };
   }
   const plan: HeroPlan = { id: `plan_${Date.now()}_${Math.floor(Math.random() * 1000)}`, loadout, savedAt: Date.now() };
   const ok = writeFile({ ...file, plans: { ...file.plans, [heroId]: [...list, plan] } });
-  if (!ok) return { ok: false, error: '本机存储不可用，方案只在本次会话内有效' };
+  if (!ok) return { ok: false, error: 'Không truy cập được bộ nhớ trình duyệt. Cấu hình này chỉ có hiệu lực trong phiên hiện tại.' };
   return { ok: true, plan };
 }
 
@@ -240,38 +241,38 @@ export function deletePlan(heroId: string, planId: string): HeroPlan[] {
 // ── 摘要文案（详情页方案行 / 提示） ──
 
 const STAT_SHORT: Array<[keyof FreePoints, string]> = [
-  ['attack', '攻'],
-  ['defense', '防'],
-  ['strategy', '谋'],
-  ['speed', '速'],
+  ['attack', 'Công'],
+  ['defense', 'Thủ'],
+  ['strategy', 'Mưu'],
+  ['speed', 'Tốc'],
 ];
 
 /** 加点摘要：集中在一项 →「全攻 +40」，分散 →「攻20 谋10」，全 0 →「无加点」 */
 export function describePoints(p: FreePoints): string {
   const entries = STAT_SHORT.filter(([k]) => (p[k] ?? 0) > 0);
   const total = entries.reduce((a, [k]) => a + p[k], 0);
-  if (total === 0) return '无加点';
+  if (total === 0) return 'Chưa cộng điểm';
   const [k0, name0] = entries[0];
-  if (entries.length === 1) return `全${name0} +${p[k0]}`;
+  if (entries.length === 1) return `Dồn vào ${name0} +${p[k0]}`;
   return entries.map(([k, name]) => `${name}${p[k]}`).join(' ');
 }
 
 /** 红度摘要：满红 / 白板 / N 红 */
 export function describeRedness(redness: number): string {
-  if (redness >= 5) return '满红';
-  if (redness <= 0) return '白板';
-  return `${redness}红`;
+  if (redness >= 5) return 'Đủ sao đỏ';
+  if (redness <= 0) return 'Chưa có sao đỏ';
+  return `${redness} sao đỏ`;
 }
 
 /** 宝物摘要：元戎·长驱（满级）/ 元戎 / 未佩戴宝物 */
 export function describeTreasure(t: TreasureLoadout | null): string {
-  if (!t) return '未佩戴宝物';
-  const name = TREASURES_BY_ID[t.treasureId]?.name ?? `宝物#${t.treasureId}`;
-  return t.affix ? `${name}·${t.affix.name}` : name;
+  if (!t) return 'Chưa trang bị bảo vật';
+  const name = teamTermVi(TREASURES_BY_ID[t.treasureId]?.name ?? `Bảo vật #${t.treasureId}`);
+  return t.affix ? `${name} · ${teamTermVi(t.affix.name)}` : name;
 }
 
 /** 一行摘要（列表行用）：战法 · 加点 · 宝物 · 红度 */
 export function describeLoadout(l: Loadout): string {
-  const skills = l.extraSkillIds.map((id) => SKILL_REGISTRY[id]?.name ?? id).join(' + ') || '无装配战法';
+  const skills = l.extraSkillIds.map((id) => skillNameVi(SKILL_REGISTRY[id]?.name ?? id)).join(' + ') || 'Chưa trang bị chiến pháp';
   return [skills, describePoints(l.freePoints), describeTreasure(l.treasure), describeRedness(l.redness)].join(' · ');
 }

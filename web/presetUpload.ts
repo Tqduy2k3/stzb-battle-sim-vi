@@ -18,6 +18,7 @@ import { matchTeamScan, scanSummaryText, toSlotStates, type ScanSlotResult, type
 import { SIDE_LABEL, type TeamSide } from './presetStore';
 import { avatarSrc, rednessStars, TROOP_CHAR } from './heroes';
 import type { SlotState } from './teamEditor';
+import { heroNameVi, skillNameVi, teamTermVi } from './vi';
 
 export interface PresetScanSaveInput {
   name: string;
@@ -48,7 +49,7 @@ export interface PresetUploadHandle {
 const esc = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
-const POS_LABEL = ['大营', '中军', '前锋'];
+const POS_LABEL = ['Đại doanh', 'Trung quân', 'Tiền phong'];
 
 /** 单槽一行：位置 / 头像 / 名字 / 红度 / 三个战法 / 备注（候选、未命中、下架） */
 function slotRowHtml(s: ScanSlotResult, i: number): string {
@@ -58,47 +59,47 @@ function slotRowHtml(s: ScanSlotResult, i: number): string {
     const cands = s.candidates
       .map(
         (c) =>
-          `<button type="button" class="btn beige scan-pick" data-pos="${esc(s.position)}" data-id="${esc(c.id)}" title="库里对得上这个名字的版本，点一下用它">${esc(c.name)}（${esc(c.faction)}·${esc(c.troopType)}）</button>`
+          `<button type="button" class="btn beige scan-pick" data-pos="${esc(s.position)}" data-id="${esc(c.id)}" title="Chọn phiên bản khớp trong danh sách">${esc(heroNameVi(c.name))}（${esc(teamTermVi(c.faction))}·${esc(teamTermVi(c.troopType))}）</button>`
       )
       .join('');
     return `<div class="scan-row bad">
       <span class="scan-pos">${esc(pos)}</span>
       <span class="scan-av none">?</span>
       <div class="scan-main">
-        <div class="scan-hero"><span class="scan-name">${esc(s.raw.heroName || '（没读到）')}</span><span class="scan-tag">未识别</span></div>
-        <div class="scan-note">这个槽位会留空——也可以点下面的按钮直接指定${cands ? '：' : '（库里没有这个名字，确认是不是 SP / XP 版本）'}</div>
+        <div class="scan-hero"><span class="scan-name">${esc(s.raw.heroName || '(không đọc được)')}</span><span class="scan-tag">Chưa nhận diện</span></div>
+        <div class="scan-note">Ô này sẽ để trống. Bạn có thể chọn một tướng bên dưới${cands ? '：' : '. Hãy kiểm tra xem ảnh có ghi phiên bản SP hoặc XP không.'}</div>
         ${cands ? `<div class="scan-cands">${cands}</div>` : ''}
       </div>
     </div>`;
   }
   const skills = [
-    s.mainSkillName ? `<span class="scan-skill main" title="主战法（随武将自带）">${esc(s.mainSkillName)}</span>` : '',
-    ...s.extraSkillNames.map((n) => `<span class="scan-skill">${esc(n)}</span>`),
+    s.mainSkillName ? `<span class="scan-skill main" title="Chiến pháp chính của tướng">${esc(skillNameVi(s.mainSkillName))}</span>` : '',
+    ...s.extraSkillNames.map((n) => `<span class="scan-skill">${esc(skillNameVi(n))}</span>`),
   ].join('');
   const cands = s.candidates.length
     ? `<div class="scan-cands">${s.candidates
         .map(
           (c) =>
-            `<button type="button" class="btn beige scan-pick" data-pos="${esc(s.position)}" data-id="${esc(c.id)}" title="同名多版，点一下换这个">${esc(c.name)}（${esc(c.faction)}·${esc(c.troopType)}）</button>`
+            `<button type="button" class="btn beige scan-pick" data-pos="${esc(s.position)}" data-id="${esc(c.id)}" title="Nhấn để dùng phiên bản cùng tên này">${esc(heroNameVi(c.name))}（${esc(teamTermVi(c.faction))}·${esc(teamTermVi(c.troopType))}）</button>`
         )
         .join('')}</div>`
     : '';
   const notes = [
-    s.unmatchedSkills.length ? `没认出来的战法：${s.unmatchedSkills.map((n) => `「${esc(n)}」`).join('')}（已跳过，可在配将区补）` : '',
+    s.unmatchedSkills.length ? `Chiến pháp chưa nhận diện: ${s.unmatchedSkills.map((n) => `「${esc(n)}」`).join('')} (có thể bổ sung khi xếp đội)` : '',
     s.warn ? esc(s.warn) : '',
-    s.rawLevel && s.rawLevel !== 40 ? `截图 Lv${s.rawLevel} → 按 40 级存（口径如此）` : '',
+    s.rawLevel && s.rawLevel !== 40 ? `Ảnh ghi cấp ${s.rawLevel}. Đội mẫu sẽ lưu ở cấp 40.` : '',
   ].filter(Boolean);
   return `<div class="scan-row">
       <span class="scan-pos">${esc(pos)}</span>
       <img class="scan-av" src="${avatarSrc(hero.id)}" alt="" onerror="this.style.visibility='hidden'" />
       <div class="scan-main">
         <div class="scan-hero">
-          <span class="scan-name">${esc(hero.name)}</span>
+          <span class="scan-name">${esc(heroNameVi(hero.name))}</span>
           <span class="scan-lv">Lv.40</span>
-          <span class="scan-red" title="红度 ${s.redness}/5">${rednessStars(s.redness)}</span>
-          <span class="scan-troop">${esc(TROOP_CHAR[(s.raw.troopType ?? '')] ?? s.raw.troopType ?? '')}</span>
+          <span class="scan-red" title="Sao đỏ ${s.redness}/5">${rednessStars(s.redness)}</span>
+          <span class="scan-troop">${esc(teamTermVi(TROOP_CHAR[(s.raw.troopType ?? '')] ?? s.raw.troopType ?? ''))}</span>
         </div>
-        <div class="scan-skills">${skills || '<span class="scan-skill none">没读到战法</span>'}</div>
+        <div class="scan-skills">${skills || '<span class="scan-skill none">Chưa đọc được chiến pháp</span>'}</div>
         ${notes.length ? `<div class="scan-note">${notes.join(' · ')}</div>` : ''}
         ${cands}
       </div>
@@ -106,7 +107,7 @@ function slotRowHtml(s: ScanSlotResult, i: number): string {
 }
 
 /**
- * 打开「上传图片 · 识别队伍」弹窗。
+ * 打开「Tải ảnh để nhận diện đội hình」弹窗。
  * 选图后**自动开始识别**（少一次点击）；识别完进确认卡，点「存入我的预设」才落库。
  */
 export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHandle {
@@ -128,7 +129,7 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
   modal.className = 'modal page-modal scan-modal';
   modal.innerHTML = `
     <div class="m-head">
-      <h3>上传图片 · 识别队伍</h3>
+      <h3>Tải ảnh để nhận diện đội hình</h3>
       <span class="scan-badge"></span>
       <span class="spacer"></span>
       <span class="m-close">×</span>
@@ -163,7 +164,7 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
     if (scanning || destroyed) return;
     const file = files[0];
     if (!file) return;
-    setStatus('正在读取图片…', 'busy');
+    setStatus('Đang đọc ảnh…', 'busy');
     try {
       const url = await scanImageToDataUrl(file);
       images = [url];
@@ -173,7 +174,7 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
       render();
       await run();
     } catch (e) {
-      setStatus(`图片读不了：${(e as Error)?.message ?? String(e)}`, 'bad');
+      setStatus(`Không đọc được ảnh: ${(e as Error)?.message ?? String(e)}`, 'bad');
     }
   }
 
@@ -181,7 +182,7 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
     if (scanning) return;
     const image = images[0];
     if (!image) {
-      setStatus('先选一张「阵容详情」截图', 'bad');
+      setStatus('Hãy chọn ảnh chụp màn hình chi tiết đội hình.', 'bad');
       return;
     }
     const s = loadSettings();
@@ -189,13 +190,13 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
     if (!deps.transport && !fake && (!s.key || !s.baseUrl || !s.model)) {
       needSettings = true;
       render();
-      setStatus('真模型模式需要先在 ⚙ 设置里填「接口地址 / 模型 / 密钥」——识图用的是你自己接入的那个模型', 'bad');
+      setStatus('Hãy nhập địa chỉ API, mô hình và khóa API trong Cài đặt để nhận diện ảnh bằng mô hình của bạn.', 'bad');
       return;
     }
     const transport =
       deps.transport ?? (fake ? createFakeTransport([], { onceReply: () => SAMPLE_TEAM_REPLY }) : createBrowserTransport(s));
     scanning = true;
-    setStatus(fake ? '正在识别（干跑示例，不是真读图）…' : '正在读图…', 'busy');
+    setStatus(fake ? 'Đang mô phỏng kết quả nhận diện…' : 'Đang nhận diện ảnh…', 'busy');
     try {
       const res = await recognizeTeam({ image, transport });
       raw = res.raw;
@@ -204,7 +205,7 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
       render();
     } catch (e) {
       const msg = (e as Error)?.message ?? String(e);
-      setStatus(`识别失败：${msg}`, 'bad');
+      setStatus(`Không nhận diện được: ${msg}`, 'bad');
     } finally {
       scanning = false;
     }
@@ -223,18 +224,18 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
 
   function render(): void {
     if (destroyed) return;
-    badge.textContent = isFake() && result ? '干跑示例（不是真读图）' : '';
+    badge.textContent = isFake() && result ? 'Kết quả mô phỏng' : '';
     badge.className = `scan-badge${isFake() && result ? ' on' : ''}`;
     body.innerHTML = result ? reviewHtml(result) : pickHtml();
     foot.innerHTML = result
       ? `<span class="scan-foot-hint"></span><span class="spacer"></span>
-         <button type="button" class="btn beige scan-reset">重选图片</button>
-         <button type="button" class="btn beige scan-cancel">取消</button>
-         <button type="button" class="btn scan-save">存入我的预设</button>`
-      : `<span class="scan-foot-hint">识别：三将 · 红度 · 每人三个战法｜兵种 / 宝物 / 加点你自己加，等级一律 40</span>
+         <button type="button" class="btn beige scan-reset">Chọn lại ảnh</button>
+         <button type="button" class="btn beige scan-cancel">Hủy</button>
+         <button type="button" class="btn scan-save">Lưu vào đội mẫu của tôi</button>`
+      : `<span class="scan-foot-hint">Nhận diện tướng, sao đỏ và chiến pháp. Các tướng được lưu ở cấp 40. Bạn có thể thêm binh chủng, bảo vật và điểm cộng sau.</span>
          <span class="spacer"></span>
-         ${needSettings ? '<button type="button" class="btn beige scan-settings">去设置里填模型</button>' : ''}
-         <button type="button" class="btn beige scan-cancel">取消</button>`;
+         ${needSettings ? '<button type="button" class="btn beige scan-settings">Mở cài đặt mô hình</button>' : ''}
+         <button type="button" class="btn beige scan-cancel">Hủy</button>`;
 
     // 顶部关闭 / 取消
     foot.querySelector('.scan-cancel')?.addEventListener('click', close);
@@ -308,7 +309,7 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
       const hint = foot.querySelector('.scan-foot-hint') as HTMLElement;
       if (!result) return;
       if (result.heroCount === 0) {
-        hint.textContent = '一个武将都没认出来——换张清晰的截图，或在配将区手动配置';
+        hint.textContent = 'Chưa nhận diện được tướng nào. Hãy thử ảnh rõ hơn hoặc xếp đội thủ công.';
         return;
       }
       // 名字以输入框当前值为准（`nameText` 只用来跨重画保住用户改过的内容）
@@ -325,16 +326,16 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
 
   function pickHtml(): string {
     const thumb = images.length
-      ? `<div class="scan-thumb"><img src="${images[0]}" alt="待识别截图" /></div>`
+      ? `<div class="scan-thumb"><img src="${images[0]}" alt="Ảnh đội hình cần nhận diện" /></div>`
       : '';
     return `
       <div class="scan-drop" role="button" tabindex="0">
-        <div class="scan-drop-title">把「阵容详情」截图拖进来</div>
-        <div class="scan-drop-sub">或点这里选图 / 直接 Ctrl+V 粘贴。一张图 = 一支队伍（大营 / 中军 / 前锋三行）。</div>
+        <div class="scan-drop-title">Kéo ảnh chi tiết đội hình vào đây</div>
+        <div class="scan-drop-sub">Bạn cũng có thể nhấn để chọn ảnh hoặc dán bằng Ctrl+V. Mỗi ảnh gồm một đội với ba vị trí Đại doanh, Trung quân và Tiền phong.</div>
         <input type="file" class="scan-file" accept="image/*" hidden />
       </div>
       ${thumb}
-      <div class="scan-status">${images.length ? '' : '支持 png / jpg / webp，单张 8MB 以内'}</div>
+      <div class="scan-status">${images.length ? '' : 'Hỗ trợ PNG, JPG và WebP, tối đa 8 MB mỗi ảnh.'}</div>
     `;
   }
 
@@ -347,21 +348,21 @@ export function openPresetUploadDialog(deps: PresetUploadDeps): PresetUploadHand
       .join('');
     return `
       <div class="scan-review-head">
-        <span class="scan-review-title">识别结果</span>
+        <span class="scan-review-title">Kết quả nhận diện</span>
         <span class="scan-sum">${esc(scanSummaryText(res))}</span>
-        ${res.unrecognized.length ? `<span class="scan-unrec">看不清：${esc(res.unrecognized.slice(0, 4).join('；'))}</span>` : ''}
+        ${res.unrecognized.length ? `<span class="scan-unrec">Chưa đọc rõ: ${esc(res.unrecognized.slice(0, 4).join('；'))}</span>` : ''}
       </div>
       <div class="scan-rows">${res.slots.map((s, i) => slotRowHtml(s, i)).join('')}</div>
       ${issueHtml ? `<div class="scan-issues">${issueHtml}</div>` : ''}
       <div class="scan-form">
-        <label class="scan-name-wrap">预设名<input class="scan-name-input" type="text" maxlength="20" placeholder="如：识图·司马炎-乐进-于禁" /></label>
+        <label class="scan-name-wrap">Tên đội mẫu<input class="scan-name-input" type="text" maxlength="20" placeholder="Ví dụ: Tư Mã Viêm, Nhạc Tiến, Vu Cấm" /></label>
         <div class="scan-side">
-          <span class="scan-side-label">落哪一队</span>
+          <span class="scan-side-label">Chọn bên</span>
           <button type="button" class="btn beige scan-side-btn${side === 'red' ? ' on' : ''}" data-side="red">${SIDE_LABEL.red}</button>
           <button type="button" class="btn beige scan-side-btn${side === 'blue' ? ' on' : ''}" data-side="blue">${SIDE_LABEL.blue}</button>
         </div>
       </div>
-      <div class="scan-hint-line">兵种转换 / 兵系特性 / 宝物 / 加点按口径留空，落库后在配将区自己加；等级一律 40。</div>
+      <div class="scan-hint-line">Đội mẫu lưu tướng ở cấp 40. Bạn có thể thêm binh chủng nâng cao, đặc tính, bảo vật và điểm cộng sau khi lưu.</div>
     `;
   }
 

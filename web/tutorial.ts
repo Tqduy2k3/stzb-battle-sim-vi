@@ -66,7 +66,7 @@ export function openTutorialPanel(): void {
   const modal = document.createElement('div');
   modal.className = 'modal page-modal tutorial-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3>Hướng dẫn mô phỏng</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3>Hướng dẫn mô phỏng</h3><button class="m-close" type="button" aria-label="Đóng hướng dẫn">×</button></div>
     <div class="m-body tut-body">
       <ol class="tut-steps">
         ${TUTORIAL_STEPS.map(

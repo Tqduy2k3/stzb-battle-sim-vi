@@ -164,14 +164,14 @@ const hotPresets: TeamPreset[] = loadHotPresets();
 
 /** 预设标签：内置条目没有编号（用户口径 2026-10-16：热门预设固定一批，我的预设照旧可增删改） */
 function presetLabel(preset: TeamPreset): string {
-  return isHotId(preset.id) ? `热门「${preset.name}」` : `#${preset.no}「${preset.name}」`;
+  return isHotId(preset.id) ? `Đội phổ biến «${preset.name}»` : `#${preset.no}「${preset.name}」`;
 }
 
 /** 存档：list 为编号升序，`maxNo` 记编号水位（删除后不重号） */
 let presetFile: PresetFile = readPresetFile();
 
 function persistPresets(): void {
-  if (!writePresetFile(presetFile)) showNotice('本机存储不可用，预设仅在本次会话内有效');
+  if (!writePresetFile(presetFile)) showNotice('Không truy cập được bộ nhớ trình duyệt. Đội mẫu chỉ có hiệu lực trong phiên này.');
 }
 
 /**
@@ -184,10 +184,10 @@ function presetTeamError(slots: SlotState[]): string | null {
   for (const s of slots) {
     if (!s.heroId) continue;
     const name = getHeroById(s.heroId)?.name ?? s.heroId;
-    if (seen.has(s.heroId)) return `队内重复武将（${name}）`;
+    if (seen.has(s.heroId)) return `Trùng tướng trong đội (${name})`;
     seen.add(s.heroId);
     const conflict = mutualConflict(acc, s.heroId);
-    if (conflict) return `队内互斥：「${conflict}」与「${name}」不能同队`;
+    if (conflict) return `«${conflict}» và «${name}» không thể cùng đội.`;
     acc.push(s);
   }
   return null;
@@ -200,25 +200,25 @@ function presetTeamError(slots: SlotState[]): string | null {
 function saveSlotsAsPreset(side: TeamSide, name: string, slots: SlotState[]): PresetActionResult {
   const result = addPreset(presetFile, { name, side, slots });
   if (!result) {
-    return { error: presetFile.list.length >= PRESET_MAX ? `预设已达 ${PRESET_MAX} 条上限，请先删除不用的预设` : '预设名不能为空' };
+    return { error: presetFile.list.length >= PRESET_MAX ? `Đã đủ ${PRESET_MAX} đội mẫu. Hãy xóa một đội mẫu trước khi lưu thêm.` : 'Hãy nhập tên đội mẫu.' };
   }
   presetFile = result.file;
   persistPresets();
   const label = `#${result.preset.no}「${result.preset.name}」`;
-  showNotice(result.replaced ? `已覆盖预设 ${label}（${SIDE_LABEL[side]}）` : `已保存预设 ${label}（${SIDE_LABEL[side]}）`);
+  showNotice(result.replaced ? `Đã lưu đè đội mẫu ${label}（${SIDE_LABEL[side]}）` : `Đã lưu đội mẫu ${label}（${SIDE_LABEL[side]}）`);
   return { presetId: result.preset.id };
 }
 
 /** 保存当前某边队伍为预设（同边同名 = 覆盖，编号不变） */
 function saveCurrentAsPreset(side: TeamSide, name: string): PresetActionResult {
-  if (heroCount(state[side]) === 0) return { error: `${SIDE_LABEL[side]}还没有武将，先配置队伍再保存` };
+  if (heroCount(state[side]) === 0) return { error: `${SIDE_LABEL[side]} chưa có tướng. Hãy xếp đội trước khi lưu.` };
   return saveSlotsAsPreset(side, name, state[side]);
 }
 
 /** 内置热门 → 我的预设：复制一份落存档，之后就是可自由改的自己的预设 */
 function saveHotAsMine(hot: TeamPreset, name: string): PresetActionResult {
   const bad = presetTeamError(hot.slots);
-  if (bad) return { error: `热门预设「${hot.name}」无法复制：${bad}` };
+  if (bad) return { error: `Không thể sao chép đội mẫu «${hot.name}»: ${bad}` };
   return saveSlotsAsPreset(hot.side, name, hot.slots);
 }
 
@@ -227,9 +227,9 @@ function saveHotAsMine(hot: TeamPreset, name: string): PresetActionResult {
  * 与 `saveCurrentAsPreset` 同一条落库路径（同边同名 = 覆盖、编号不变），只是槽位来源是截图而不是配将区。
  */
 function saveScannedPreset(input: { name: string; side: TeamSide; slots: SlotState[] }): PresetActionResult {
-  if (heroCount(input.slots) === 0) return { error: '一个武将都没认出来，没法存预设' };
+  if (heroCount(input.slots) === 0) return { error: 'Chưa nhận diện được tướng nào để lưu đội mẫu.' };
   const bad = presetTeamError(input.slots);
-  if (bad) return { error: `识别结果不能直接存：${bad}` };
+  if (bad) return { error: `Không thể lưu kết quả nhận diện: ${bad}` };
   return saveSlotsAsPreset(input.side, input.name, input.slots);
 }
 
@@ -241,17 +241,17 @@ function applyPresetToSide(preset: TeamPreset, side: TeamSide): void {
   const slots = cloneSlots(preset.slots);
   const invalid = presetTeamError(slots);
   if (invalid) {
-    showNotice(`预设 ${presetLabel(preset)} 无法上场：${invalid}`);
+    showNotice(`Không thể dùng đội mẫu ${presetLabel(preset)}: ${invalid}`);
     return;
   }
   state[side] = slots;
   refresh();
-  showNotice(`已上场预设 ${presetLabel(preset)} → ${SIDE_LABEL[side]}`);
+  showNotice(`Đã dùng đội mẫu ${presetLabel(preset)} → ${SIDE_LABEL[side]}`);
 }
 
 function renamePresetById(id: string, name: string): PresetActionResult {
   const preset = presetFile.list.find((p) => p.id === id);
-  if (!preset) return { error: '预设不存在（可能已被删除）' };
+  if (!preset) return { error: 'Không tìm thấy đội mẫu. Có thể đội này đã bị xóa.' };
   const bad = nameError(name, presetFile, preset.side, id);
   if (bad) return { error: bad };
   presetFile = renamePreset(presetFile, id, name);
@@ -264,13 +264,13 @@ function removePresetById(id: string): void {
   if (!preset) return;
   presetFile = removePreset(presetFile, id);
   persistPresets();
-  showNotice(`已删除预设 #${preset.no}「${preset.name}」（编号不再复用）`);
+  showNotice(`Đã xóa đội mẫu #${preset.no} «${preset.name}»`);
 }
 
 /** 预设 → 木桩队伍（用户 2026-09-22）：设为伤害测试的敌方后直接进实验室，右栏变成该预设三将详情 */
 function usePresetAsDummy(preset: TeamPreset): void {
   setDummyPreset(preset);
-  showNotice(`已把预设 ${presetLabel(preset)} 设为木桩队伍（伤害测试敌方，实验室里可「切回侍卫」）`);
+  showNotice(`Đã chọn ${presetLabel(preset)} làm đội mục tiêu thử sát thương.`);
   enterLab();
 }
 
@@ -302,7 +302,7 @@ const handlers: EditorHandlers = {
     // 同队互斥校验（SP / 同名武将不能同队）
     const conflict = mutualConflict(state[team], heroId);
     if (conflict) {
-      showNotice(`互斥冲突：「${conflict}」与所选武将不能同队（同名/SP 武将互斥）`);
+      showNotice(`«${conflict}» và tướng đã chọn là hai phiên bản của cùng một tướng, nên không thể cùng đội.`);
       return;
     }
     // 队内唯一：同一队伍不能重复上阵同一武将（率土规则）——若已在本队其他槽位，原槽被移走；
@@ -325,23 +325,23 @@ const handlers: EditorHandlers = {
     if (fromTeam !== toTeam) {
       const destRest = state[toTeam].filter((_, i) => i !== toIdx);
       if (destRest.some((s) => s.heroId === from.heroId)) {
-        showNotice(`「${getHeroById(from.heroId)?.name ?? from.heroId}」已在${SIDE_LABEL[toTeam]}上阵（同一队伍不能重复武将）`);
+        showNotice(`「${getHeroById(from.heroId)?.name ?? from.heroId}» đã có trong ${SIDE_LABEL[toTeam]}. Mỗi tướng chỉ có thể xuất hiện một lần trong đội.`);
         return;
       }
       const c1 = mutualConflict(destRest, from.heroId);
       if (c1) {
-        showNotice(`互斥冲突：「${c1}」与所选武将不能同队（同名/SP 武将互斥）`);
+        showNotice(`«${c1}» và tướng đã chọn không thể cùng đội.`);
         return;
       }
       if (to.heroId) {
         const srcRest = state[fromTeam].filter((_, i) => i !== fromIdx);
         if (srcRest.some((s) => s.heroId === to.heroId)) {
-          showNotice(`「${getHeroById(to.heroId)?.name ?? to.heroId}」已在${SIDE_LABEL[fromTeam]}上阵（同一队伍不能重复武将）`);
+          showNotice(`「${getHeroById(to.heroId)?.name ?? to.heroId}» đã có trong ${SIDE_LABEL[fromTeam]}. Mỗi tướng chỉ có thể xuất hiện một lần trong đội.`);
           return;
         }
         const c2 = mutualConflict(srcRest, to.heroId);
         if (c2) {
-          showNotice(`互斥冲突：「${c2}」与所选武将不能同队（同名/SP 武将互斥）`);
+          showNotice(`«${c2}» và tướng đã chọn không thể cùng đội.`);
           return;
         }
       }
@@ -356,8 +356,8 @@ const handlers: EditorHandlers = {
     if (slot.extraSkillIds.length >= limit) {
       showNotice(
         limit === 1
-          ? '北伐副本佩戴副将后，副将主战法占主将第二战法格，主将只能再带 1 个装配战法'
-          : '每名武将最多携带 2 个装配战法（主战法不占位，共最多 3 个）'
+          ? 'Trong Bắc Phạt, chiến pháp chính của phó tướng chiếm ô thứ hai. Chủ tướng chỉ có thể trang bị thêm 1 chiến pháp.'
+          : 'Mỗi tướng có thể trang bị thêm tối đa 2 chiến pháp, ngoài chiến pháp chính.'
       );
       return;
     }
@@ -461,7 +461,7 @@ const handlers: EditorHandlers = {
       (s, i) => i !== idx && (s.heroId === deputy.heroId || s.deputy?.heroId === deputy.heroId)
     );
     if (dup) {
-      showNotice(`「${getHeroById(deputy.heroId)?.name ?? deputy.heroId}」已在${SIDE_LABEL[team]}（同一队伍不能重复武将）`);
+      showNotice(`「${getHeroById(deputy.heroId)?.name ?? deputy.heroId}» đã có trong ${SIDE_LABEL[team]}. Mỗi tướng chỉ có thể xuất hiện một lần trong đội.`);
       return;
     }
     slot.deputy = deputy;
@@ -471,7 +471,7 @@ const handlers: EditorHandlers = {
     slot.extraSkillIds = slot.extraSkillIds.slice(0, limit);
     if (dropped.length) {
       const names = dropped.map((id) => SKILL_REGISTRY[id]?.name ?? id).join('、');
-      showNotice(`副将主战法占用第二战法格，已卸下「${names}」`);
+      showNotice(`Chiến pháp chính của phó tướng chiếm ô thứ hai. Đã gỡ «${names}».`);
     }
     refresh();
   },
@@ -491,13 +491,13 @@ const handlers: EditorHandlers = {
   onSavePreset(team) {
     const side: TeamSide = team;
     if (heroCount(state[side]) === 0) {
-      showNotice(`${SIDE_LABEL[side]}还没有武将，先配置队伍再保存预设`);
+      showNotice(`${SIDE_LABEL[side]} chưa có tướng. Hãy xếp đội trước khi lưu.`);
       return;
     }
     openPresetNameDialog({
-      title: `保存预设 · ${SIDE_LABEL[side]}`,
-      hint: `把当前${SIDE_LABEL[side]}的三将配置（战法 / 兵种转换 / 宝物 / 属性加点）存为预设，下次一键上场`,
-      placeholder: '如：双减魏智',
+      title: `Lưu đội mẫu · ${SIDE_LABEL[side]}`,
+      hint: `Lưu tướng, chiến pháp, binh chủng, bảo vật và điểm cộng của ${SIDE_LABEL[side]} để dùng lại.`,
+      placeholder: 'Ví dụ: Đội mưu Ngụy',
       onSubmit: (name) => saveCurrentAsPreset(side, name).error ?? null,
     });
   },
@@ -566,7 +566,7 @@ if (typeof window !== 'undefined') {
     Object.assign(state, next);
     lastTeamJson = e.newValue ?? '';
     refresh();
-    showNotice('配将区已同步：AI配将 页面写回了新方案');
+    showNotice('Đã áp dụng đội hình do AI đề xuất.');
   });
 }
 
@@ -828,7 +828,7 @@ export function initApp(root?: HTMLElement): void {
   header.innerHTML = `
     <img class="rate-logo" src="${asset('/rate-logo.png')}" alt="率" title="率土之滨" />
     <div class="pool-search" id="pool-search-slot"></div>
-    <label class="season-pick" title="赛季模式：常规赛季＝引擎现状；北伐副本＝开启副将机制（主将四维 = 主将 70% + 副将 30%，副将主战法占主将第二战法格）">
+    <label class="season-pick" title="Mùa Bắc Phạt cho phép dùng phó tướng. Bốn chỉ số kết hợp 70% chủ tướng và 30% phó tướng. Chiến pháp chính của phó tướng chiếm ô thứ hai.">
       <span class="season-label">Mùa</span>
       <select id="season-mode" aria-label="Chế độ mùa giải">
         <option value="classic">Thường</option>
@@ -837,19 +837,19 @@ export function initApp(root?: HTMLElement): void {
     </label>
     <nav class="app-nav" aria-label="Menu chức năng">
       <button type="button" class="nav-link" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6z"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3"/></svg>Chiến báo</button>
-      <button type="button" class="nav-link" data-nav="presets" title="预设：热门队伍一键上场，也能保存、搜索自己的预设"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10v17l-5-3.6-5 3.6z"/></svg>Đội mẫu</button>
+      <button type="button" class="nav-link" data-nav="presets" title="Chọn đội phổ biến hoặc lưu và tìm đội mẫu của bạn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10v17l-5-3.6-5 3.6z"/></svg>Đội mẫu</button>
       <button type="button" class="nav-link" data-nav="skills"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L6 13.5h4.5L10.5 21 18 10.5h-4.5z"/></svg>Chiến pháp</button>
-      <button type="button" class="nav-link" data-nav="advisor" title="AI配将：和配将台同一页，来回切换不会中断"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Tư vấn AI</button>
+      <button type="button" class="nav-link" data-nav="advisor" title="Tư vấn đội hình bằng AI ngay trong trình mô phỏng"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Tư vấn AI</button>
       <div class="nav-more">
-        <button type="button" class="nav-link nav-more-btn" aria-expanded="false" aria-haspopup="true" title="更多：伤害测试 / 教程 / 公告"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Thêm</button>
+        <button type="button" class="nav-link nav-more-btn" aria-expanded="false" aria-haspopup="true" title="Thử sát thương, hướng dẫn và thông báo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Thêm</button>
         <div class="nav-more-menu">
           <button type="button" class="nav-link" data-nav="lab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>Thử sát thương</button>
           <button type="button" class="nav-link" data-nav="tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c2.5-1.4 5-1.4 8 0 3-1.4 5.5-1.4 8 0v13.2c-2.5-1.4-5-1.4-8 0-3-1.4-5.5-1.4-8 0z"/><path d="M12 5.5v13.2"/></svg>Hướng dẫn</button>
-          <button type="button" class="nav-link" data-nav="notice" title="更新公告：每个版本的更新改动都在这里"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0111 0c0 5 2 6 2 6h-15s2-1 2-6z"/><path d="M10 18.5a2 2 0 004 0"/></svg>Thông báo</button>
+          <button type="button" class="nav-link" data-nav="notice" title="Xem thay đổi theo phiên bản"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0111 0c0 5 2 6 2 6h-15s2-1 2-6z"/><path d="M10 18.5a2 2 0 004 0"/></svg>Thông báo</button>
         </div>
       </div>
     </nav>
-    <button type="button" class="header-settings" id="header-settings" title="设置（模型 / 额度 / 数据）——API key 只在这里" aria-label="Cài đặt">
+    <button type="button" class="header-settings" id="header-settings" title="Cài đặt mô hình, dữ liệu, hạn mức và khóa API" aria-label="Cài đặt">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M4.9 7.6l1.9 1.1M17.2 15.3l1.9 1.1M4.9 16.4l1.9-1.1M17.2 8.7l1.9-1.1"/></svg>
     </button>
   `;
@@ -871,14 +871,14 @@ export function initApp(root?: HTMLElement): void {
   controlBar = document.createElement('footer');
   controlBar.className = 'control-bar';
   controlBar.innerHTML = `
-    <label class="bar-seed" title="随机种子由系统自动生成，每次点击「开始模拟」都会更换">Mã ngẫu nhiên <span class="fixed" id="seed-info">Tự động</span></label>
-    <label class="bar-rounds" title="最大回合固定为 8，不可调整">Số lượt tối đa <span class="fixed">8 (cố định)</span></label>
-    <label>Sĩ khí đội đỏ <input type="number" id="morale-red" value="${redMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
-    <label>Sĩ khí đội xanh <input type="number" id="morale-blue" value="${blueMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
-    <button type="button" class="foot-link" id="disclaimer-btn" title="声明：本项目为非官方作品，《率土之滨》的名称 / 立绘 / 战法文案 / 数值版权归网易所有，本项目不做任何商业使用">Tuyên bố</button>
-    <button type="button" class="build-tag" id="build-tag" title="主站版本（与公告同源）：点这里看更新公告。安卓打包号 versionName 见 android/app/build.gradle，两者不是同一个号">${BUILD_TAG}</button>
+    <label class="bar-seed" title="Mỗi lần mô phỏng tạo mã ngẫu nhiên mới">Mã ngẫu nhiên <span class="fixed" id="seed-info">Tự động</span></label>
+    <label class="bar-rounds" title="Số lượt tối đa cố định là 8">Số lượt tối đa <span class="fixed">8 (cố định)</span></label>
+    <label>Sĩ khí đội đỏ <input type="number" id="morale-red" value="${redMorale}" min="80" max="140" title="Sĩ khí 120 tương ứng hệ số kích hoạt chiến pháp 1,12" /></label>
+    <label>Sĩ khí đội xanh <input type="number" id="morale-blue" value="${blueMorale}" min="80" max="140" title="Sĩ khí 120 tương ứng hệ số kích hoạt chiến pháp 1,12" /></label>
+    <button type="button" class="foot-link" id="disclaimer-btn" title="Xem tuyên bố về bản quyền và điều kiện sử dụng">Tuyên bố</button>
+    <button type="button" class="build-tag" id="build-tag" title="Phiên bản web. Nhấn để xem thông báo cập nhật.">${BUILD_TAG}</button>
     <span class="spacer"></span>
-    <button id="deduce" class="btn ghost deduce" title="用战演录播片逐镜推演这一局：左右立绘对垒、中间演招、头像上浮恢复与状态">Xem diễn biến</button>
+    <button id="deduce" class="btn ghost deduce" title="Xem lại trận đấu theo từng hành động">Xem diễn biến</button>
     <button id="start" class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16"/><path d="M6 5c3.5-1.2 7 .8 11 0v7c-4 .8-7.5-1.2-11 0"/></svg>Bắt đầu mô phỏng</button>
   `;
   app.appendChild(controlBar);
@@ -1019,7 +1019,7 @@ function ensureAdvisor(): void {
       const nav = app.querySelector<HTMLButtonElement>('[data-nav="advisor"]');
       if (!nav) return;
       nav.classList.toggle('busy', busy);
-      nav.title = busy ? 'AI配将进行中，点这里回去看' : 'AI配将：和配将台同一页，来回切换不会中断';
+      nav.title = busy ? 'AI đang tư vấn. Nhấn để xem lại.' : 'Tư vấn đội hình bằng AI ngay trong trình mô phỏng';
     },
   });
 }
@@ -1065,7 +1065,7 @@ if (typeof document !== 'undefined') {
 }
 
 // PWA：仅生产构建注册 Service Worker（离线缓存 + 安卓可安装为独立全屏应用）
-if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && import.meta.env.MODE !== 'portable' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
       /* 注册失败（隐私模式等）不影响使用 */

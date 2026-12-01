@@ -205,7 +205,7 @@ export function skillGrade(skillId: string): string {
 
 /** 品级显示文本：内部值 baijia → 中文「百家」 */
 export function gradeLabel(grade: string): string {
-  return grade.toLowerCase() === 'baijia' ? '百家' : grade;
+  return grade.toLowerCase() === 'baijia' ? 'Bách Gia' : grade;
 }
 
 /** 战法类型 → 类型图标文件名（直写类型名，不再用序号下标猜映射） */

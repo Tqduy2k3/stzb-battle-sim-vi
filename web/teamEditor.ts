@@ -50,7 +50,7 @@ import {
 } from '../src/data/chenshouFeatures';
 import { showNotice } from './notice';
 import { bindBrowserTranslation } from './browserTranslation';
-import { heroNameVi, searchKeyVi, skillDescriptionVi, skillNameVi, skillTargetVi, skillTypesVi, statNamesVi } from './vi';
+import { heroNameVi, searchKeyVi, skillDescriptionVi, skillNameVi, skillTargetVi, skillTypesVi, statNamesVi, teamDetailVi, teamTermVi } from './vi';
 import { createBattleView } from './battleView';
 import { createBattleSummary, createStatsView } from './battleSummary';
 import { asset } from './assets';
@@ -67,6 +67,10 @@ import {
   type Loadout,
 } from './heroLoadout';
 
+function escapeUi(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
 /** 词条数值档位（与官方/社区口径一致）：红 = 达到上限档，粉 = 高于蓝区上限，其余为蓝 */
 export type AffixTier = 'blue' | 'pink' | 'red';
 
@@ -79,7 +83,7 @@ export function affixTier(a: AffixDef, value: number): AffixTier {
   return 'blue';
 }
 
-export const AFFIX_TIER_NAME: Record<AffixTier, string> = { blue: '蓝', pink: '粉', red: '红' };
+export const AFFIX_TIER_NAME: Record<AffixTier, string> = { blue: 'Xanh', pink: 'Hồng', red: 'Đỏ' };
 
 export interface SlotState {
   heroId: string | null;
@@ -140,7 +144,7 @@ export interface EditorHandlers {
   /** 写入/清除佩戴的宝物（null = 卸下） */
   onSetTreasure: (team: 'red' | 'blue', slotIndex: number, treasure: TreasureLoadout | null) => void;
   /**
-   * 写入/清除陈寿特性（undefined = 清除）。数值与四维分配由选择弹窗算好一并写入；
+   * 写入/Gỡ đặc tính Trần Thọ（undefined = 清除）。数值与四维分配由选择弹窗算好一并写入；
    * 一名武将仅一种特性（官方机制），新写入即覆盖旧的。
    * 可选：不涉及配将明细保存的入口（如肉鸽局内）可不实现。
    */
@@ -159,7 +163,7 @@ export interface EditorHandlers {
    */
   onSavePreset?: (team: 'red' | 'blue') => void;
   /**
-   * 套用一份「武将配置方案」（武将详情页「方案」页签）：只换配置（战法 / 加点 / 红度 / 宝物 / 兵种 / 陈寿），
+   * 套用一份「武将Cấu hình đã lưu」（武将详情页「方案」页签）：只换配置（战法 / 加点 / 红度 / 宝物 / 兵种 / 陈寿），
    * 不动武将本身。可选：未提供时方案只读（套用按钮置灰），肉鸽局内等不落档的入口不必实现。
    */
   onApplyLoadout?: (team: 'red' | 'blue', slotIndex: number, loadout: Loadout) => void;
@@ -492,7 +496,7 @@ function heroCardHtml(hero: HeroJson, level = 40, offlineNote?: string): string 
         <div class="stars">★★★★★</div>
         <div class="bar">
           <span class="lv"><i>Lv.</i>${level}</span>
-          <span class="troop" title="Binh chủng">${TYPE_CHAR[hero.troopType] ?? '?'}</span>
+          <span class="troop" title="Binh chủng">${teamTermVi(TYPE_CHAR[hero.troopType] ?? '?')}</span>
         </div>
       </div>`;
 }
@@ -580,7 +584,7 @@ function renderTeamPanel(
     savePreset.className = 'btn ghost team-save-preset';
     savePreset.type = 'button';
     savePreset.textContent = 'Lưu mẫu';
-    savePreset.title = '把本队三将（战法/兵种/宝物/加点）存为阵容预设，下次可一键上场';
+    savePreset.title = 'Lưu tướng, chiến pháp, binh chủng, bảo vật và điểm cộng của đội này.';
     savePreset.onclick = () => h.onSavePreset?.(team);
     actions.append(bonus, savePreset, clear);
   } else {
@@ -629,7 +633,7 @@ export function openTroopBonusPanel(teamLabel: string, slots: SlotState[], seaso
   }
   const mainFaction = [...facCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '—';
   const mainTroop = [...troopCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] as TroopType | undefined;
-  const TROOP_CN: Record<TroopType, string> = { cavalry: '骑兵系', infantry: '步兵系', archer: '弓兵系' };
+  const TROOP_CN: Record<TroopType, string> = { cavalry: 'Hệ kỵ binh', infantry: 'Hệ bộ binh', archer: 'Hệ cung binh' };
 
   const factionLines = result.lines.filter((l) => l.category === 'faction');
   const titleLines = result.lines.filter((l) => l.category === 'title');
@@ -637,7 +641,7 @@ export function openTroopBonusPanel(teamLabel: string, slots: SlotState[], seaso
 
   const heroRows = (lines: typeof factionLines, emptyHint: string): string => {
     if (lines.length === 0) {
-      return `<div class="bm-empty">未激活<span>${emptyHint}</span></div>`;
+      return `<div class="bm-empty">Chưa kích hoạt<span>${emptyHint}</span></div>`;
     }
     return generals
       .map((g) => {
@@ -645,7 +649,7 @@ export function openTroopBonusPanel(teamLabel: string, slots: SlotState[], seaso
         return `<div class="bm-hero">
           <img class="bm-av" src="${avatarSrc(g.id)}" alt="" onerror="this.style.display='none'" />
           <div class="bm-hero-main">
-            <span class="bm-hero-name">${g.name}</span>
+            <span class="bm-hero-name">${heroNameVi(g.name)}</span>
             <div class="bm-stats">${statCell('attack', b.attack)}${statCell('strategy', b.strategy)}${statCell('defense', b.defense)}${statCell('speed', b.speed)}</div>
           </div>
         </div>`;
@@ -658,7 +662,7 @@ export function openTroopBonusPanel(teamLabel: string, slots: SlotState[], seaso
   const titleBody =
     titleNames.length > 0
       ? `<div class="bm-title-act">${titleNames.map((n) => `<span class="bm-title-chip">${n}</span>`).join('')}</div>${heroRows(titleLines, '')}`
-      : `<div class="bm-hint">配置指定武将组合可激活<span class="bm-hint-link">前往查看 &gt;&gt;</span></div>`;
+      : `<div class="bm-hint">Xếp đúng tổ hợp tướng để kích hoạt<span class="bm-hint-link">Xem tổ hợp &gt;&gt;</span></div>`;
 
   /**
    * 一个分区：徽章 + 标题 + 生效范围 + 内容（武将加成行 / 空态 / 称号提示）。
@@ -676,13 +680,13 @@ export function openTroopBonusPanel(teamLabel: string, slots: SlotState[], seaso
           <div class="bm-card-head">
             <span class="bm-badge">${badge}</span>
             <span class="bm-card-title">${title}</span>
-            <span class="bm-tag ${scope}">${scope === 'battle' ? '战斗中生效' : '全局生效'}</span>
+            <span class="bm-tag ${scope}">${scope === 'battle' ? 'Hiệu lực trong trận' : 'Hiệu lực chung'}</span>
           </div>
           <div class="bm-list">${body ?? heroRows(lines, emptyHint)}</div>
         </section>`;
 
   // 兵种徽章用单字（骑/步/弓），与武将卡底部兵种位、筛选栏用字一致；不用图案/图标
-  const troopBadge = mainTroop ? TYPE_CHAR[mainTroop] ?? '—' : '—';
+  const troopBadge = mainTroop ? teamTermVi(TYPE_CHAR[mainTroop] ?? '—') : '—';
 
   const mask = document.createElement('div');
   mask.className = 'modal-mask';
@@ -690,9 +694,9 @@ export function openTroopBonusPanel(teamLabel: string, slots: SlotState[], seaso
     <div class="modal bonus-modal">
       <div class="m-head"><h3>Thưởng đội · ${teamLabel}</h3><span class="m-close">×</span></div>
       <div class="m-body bm-body">
-        ${section(mainFaction, `阵营加成-${mainFaction}`, 'battle', factionLines, '上阵 ≥2 名同阵营武将可触发')}
-        ${section('号', '称号加成', 'global', titleLines, '', titleBody)}
-        ${section(troopBadge, `兵种加成-${mainTroop ? TROOP_CN[mainTroop] : '—'}`, 'battle', troopLines, '上阵 ≥2 名同兵种武将可触发')}
+        ${section(teamTermVi(mainFaction), `Thưởng phe · ${heroFilterNames[mainFaction] ?? mainFaction}`, 'battle', factionLines, 'Cần ít nhất 2 tướng cùng phe')}
+        ${section('DH', 'Thưởng danh hiệu', 'global', titleLines, '', titleBody)}
+        ${section(troopBadge, `Thưởng binh chủng · ${mainTroop ? TROOP_CN[mainTroop] : '—'}`, 'battle', troopLines, 'Cần ít nhất 2 tướng cùng binh chủng')}
       </div>
       <div class="m-foot"><button type="button" class="btn ghost done">Xong</button></div>
     </div>`;
@@ -733,23 +737,23 @@ function statCell(key: string, v: number): string {
 export function slotTreasureHtml(slot: SlotState): string {
   const cur = slot.treasure;
   const t = cur ? TREASURES_BY_ID[cur.treasureId] : null;
-  if (!cur || !t) return `<span class="slot-treasure empty" title="在武将详情中佩戴宝物">未佩戴宝物</span>`;
+  if (!cur || !t) return `<span class="slot-treasure empty" title="Trang bị bảo vật trong phần chi tiết tướng">Chưa trang bị bảo vật</span>`;
   const level = cur.level ?? 10;
   const affix = cur.affix ? AFFIXES[cur.affix.name] : null;
   const value = cur.affix && affix ? `${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}` : '';
   const tier = affix && cur.affix ? affixTier(affix, cur.affix.value) : 'none';
-  const effText = t.effects.map((e) => `${e.name}：${e.desc}`).join('\n');
-  const tip = `${t.name}（${t.type}）· 稀世 ${level} 级\n【自带特效】\n${effText}\n【锻造词条】${
-    affix && cur.affix ? `${affix.name} ${value}（区间 ${affix.min}~${affix.max}）` : '未锻造'
+  const effText = t.effects.map((e) => `${teamTermVi(e.name)}：${teamDetailVi(e.desc)}`).join('\n');
+  const tip = `${teamTermVi(t.name)}（${teamTermVi(t.type)}）· Hiếm · cấp ${level}\nHiệu ứng có sẵn\n${effText}\nThuộc tính rèn${
+    affix && cur.affix ? `${teamTermVi(affix.name)} ${value} (khoảng ${affix.min}–${affix.max})` : 'Chưa rèn'
   }`;
   const affixHtml =
     affix && cur.affix
-      ? `<span class="st-affix ${tier}">${affix.name}<b>${value}</b></span>`
-      : `<span class="st-affix none">未锻造</span>`;
-  return `<span class="slot-treasure" title="${tip}">
-      <img class="st-img" src="${asset(t.icon)}" alt="${t.name}" onerror="this.style.display='none'" />
+      ? `<span class="st-affix ${tier}">${teamTermVi(affix.name)}<b>${value}</b></span>`
+      : `<span class="st-affix none">Chưa rèn</span>`;
+  return `<span class="slot-treasure" title="${escapeUi(tip)}">
+      <img class="st-img" src="${asset(t.icon)}" alt="${teamTermVi(t.name)}" onerror="this.style.display='none'" />
       <span class="st-info">
-        <span class="st-name">${t.name}<i>稀世 ${level} 级</i></span>
+        <span class="st-name">${teamTermVi(t.name)}<i>Hiếm · cấp ${level}</i></span>
         ${affixHtml}
       </span>
     </span>`;
@@ -799,10 +803,10 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
   /* 槽位信息行（宝物条与战法栏之间，用户 2026-09-22 口径）：
      等级 + 当前兵种（二级兵种转换后显示转换兵种；已学兵系特性写在括号里，如「弩兵（疾行 + 难测）」）。 */
   const traits = (slot.secondaryTraits ?? []).filter(Boolean);
-  const troopName = slot.secondaryTroop ?? TYPE_NAME[hero.troopType] ?? '兵种';
+  const troopName = slot.secondaryTroop ? teamTermVi(slot.secondaryTroop) : TYPE_NAME[hero.troopType] ?? 'Binh chủng';
   const troopFamily = slot.secondaryTroop ? SECONDARY_TROOPS[slot.secondaryTroop]?.family : '';
-  const metaTip = `等级 ${slot.level} · ${troopName}${troopFamily ? `（${troopFamily}）` : ''}${
-    traits.length ? ` · 特性 ${traits.join('、')}` : ''
+  const metaTip = `Cấp ${slot.level} · ${troopName}${troopFamily ? `（${teamTermVi(troopFamily)}）` : ''}${
+    traits.length ? ` · Đặc tính ${traits.map(teamTermVi).join(', ')}` : ''
   }`;
   /** 北伐副本：槽位卡上标出副将（常规赛季 / 未佩戴 → 不画） */
   const season = h.season ?? 'classic';
@@ -819,10 +823,10 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
         <img class="fac" data-faction="${hero.faction}" alt="${hero.faction}" src="${factionIconSrc(hero.faction)}" />
         <div class="hero-name" title="${hero.name}" lang="${heroNameVi(hero.name) === hero.name ? 'zh-CN' : 'vi'}">${heroNameVi(hero.name)}</div>
         ${hero.tags.includes('sp') ? '<div class="sp-badge">SP</div>' : ''}
-        <div class="hero-stars" title="红度 ${slot.redness}/5">${rednessStars(slot.redness)}</div>
+        <div class="hero-stars" title="Sao đỏ ${slot.redness}/5">${rednessStars(slot.redness)}</div>
         <div class="card-bar">
           <span class="lv"><i>Lv.</i>${slot.level}</span>
-          <span class="troop" title="${slot.secondaryTroop ? `二级兵种：${slot.secondaryTroop}` : TYPE_NAME[hero.troopType] ?? '兵种'}">${slot.secondaryTroop ?? TYPE_CHAR[hero.troopType] ?? '?'}</span>
+          <span class="troop" title="${slot.secondaryTroop ? `Binh chủng nâng cao: ${teamTermVi(slot.secondaryTroop)}` : TYPE_NAME[hero.troopType] ?? 'Binh chủng'}">${teamTermVi(slot.secondaryTroop ?? TYPE_CHAR[hero.troopType] ?? '?')}</span>
         </div>
       </div>
     </div>
@@ -836,7 +840,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
         <span class="sm-lv">Lv.${slot.level}</span>
         <span class="sm-sep">·</span>
         <span class="sm-troop">${troopName}${traits.length ? `<i>（${traits.join(' + ')}）</i>` : ''}</span>
-        ${deputyHero ? `<span class="sm-deputy" title="副将「${deputyHero.name}」：主将四维 = 主将 70% + 副将 30%，副将主战法占主将第二战法格">副将 ${deputyHero.name}</span>` : ''}
+        ${deputyHero ? `<span class="sm-deputy" title="Phó tướng ${heroNameVi(deputyHero.name)}. Chỉ số kết hợp 70% chủ tướng và 30% phó tướng. Chiến pháp chính của phó tướng chiếm ô thứ hai.">Phó tướng ${heroNameVi(deputyHero.name)}</span>` : ''}
       </div>
       <div class="hero-skills"></div>
     </div>
@@ -844,14 +848,14 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
   const skillBox = div.querySelector('.hero-skills')!;
   const slotted = slottedSkills(slot, season);
   if (slotted.length === 0) {
-    skillBox.innerHTML = `<span class="tip">无战法（主战法未实现）</span>`;
+    skillBox.innerHTML = `<span class="tip">Chưa mô phỏng chiến pháp chính</span>`;
   } else {
     for (const x of slotted) {
       const s = SKILL_REGISTRY[x.id];
       const grade = skillGrade(x.id).toLowerCase();
       const item = document.createElement('div');
       item.className = `slot-skill grade-${grade}${x.main ? ' main' : ''}${x.deputy ? ' deputy' : ''}`;
-      item.title = x.deputy ? `副将主战法：${s.name}` : s.name;
+      item.title = x.deputy ? `Chiến pháp chính của phó tướng: ${skillNameVi(s.name)}` : skillNameVi(s.name);
       const plate = gradePlate(grade);
       item.innerHTML = `${skillIconHtml(x.id, 'css')}<span class="slot-skill-name${plate ? ' has-plate' : ''}"${plate ? ` style="background-image:url('${plate}')"` : ''}>${skillNameVi(s.name)}</span>`;
       skillBox.appendChild(item);
@@ -903,7 +907,7 @@ export function resetHeroPoolView(): void {
 /** 开关 HTML（勾选状态跟随 `poolShowOffline`）；也用于「选择武将」弹窗 */
 function offlineToggleHtml(): string {
   return `
-      <label class="offline-toggle" title="下架武将＝主战法已实现、但受属性影响的成长率未确认（数值按基值不缩放）。勾选后可显示并配将（调试用）。">
+      <label class="offline-toggle" title="Tướng thử nghiệm có chiến pháp chính nhưng hệ số tăng theo thuộc tính chưa được xác nhận.">
         <input type="checkbox" class="offline-toggle-input"${poolShowOffline ? ' checked' : ''} />Hiện tướng thử nghiệm (${OFFLINE_HEROES.length})
       </label>`;
 }
@@ -986,7 +990,7 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
       card.className = 'hero-card' + (reason ? ' offline' : '') + (picked.has(hero.id) ? ' picked' : '');
       card.innerHTML = heroCardHtml(hero, levelOf.get(hero.id) ?? 40, reason);
       card.title = reason
-        ? `【已下架 · 调试显示】${reason}\n${heroMainSkillName(hero)}｜${skillDescriptionVi(hero.skillDesc || '')}`
+        ? `Tướng thử nghiệm · ${reason}\n${heroMainSkillName(hero)}｜${skillDescriptionVi(hero.skillDesc || '')}`
         : `${heroMainSkillName(hero)}｜${skillDescriptionVi(hero.skillDesc || '')}`;
       card.draggable = true;
       card.dataset.heroId = hero.id;
@@ -1108,15 +1112,15 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
         if (deputySkill) {
           const dsk = SKILL_REGISTRY[deputySkill];
           return `
-            <div class="skill-slot-row deputy" data-deputy-open="1" title="副将「${deputyHero?.name ?? ''}」的主战法「${dsk.name}」占此格（点击查看副将详情）">
+            <div class="skill-slot-row deputy" data-deputy-open="1" title="Ô chiến pháp chính của phó tướng: ${skillNameVi(dsk.name)}. Nhấn để xem chi tiết.">
               ${skillIconHtml(deputySkill)}
               <span class="sslot-name">${skillNameVi(dsk.name)}</span>
               <span class="sslot-type">Phó tướng</span>
             </div>`;
         }
         return `
-          <div class="skill-slot-row deputy disabled" data-deputy-open="1" title="副将「${deputyHero?.name ?? ''}」的主战法未实装（点击查看副将详情）">
-            <span class="sslot-name">${deputyHero?.name ?? '副将'}</span>
+          <div class="skill-slot-row deputy disabled" data-deputy-open="1" title="Chưa mô phỏng chiến pháp chính của phó tướng. Nhấn để xem chi tiết.">
+            <span class="sslot-name">${deputyHero ? heroNameVi(deputyHero.name) : 'Phó tướng'}</span>
             <span class="sslot-type">Chưa mô phỏng chiến pháp</span>
           </div>`;
       }
@@ -1131,7 +1135,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       }
       const sk = SKILL_REGISTRY[sid];
       return `
-        <div class="skill-slot-row equipped" data-skill="${sid}" data-slot="${i}" title="点击查看「${sk.name}」详情">
+        <div class="skill-slot-row equipped" data-skill="${sid}" data-slot="${i}" title="Xem chi tiết ${skillNameVi(sk.name)}">
           <span class="sslot-rm" data-rm="${sid}" title="Gỡ chiến pháp">−</span>
           ${skillIconHtml(sid)}
           <span class="sslot-name">${skillNameVi(sk.name)}</span>
@@ -1163,7 +1167,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
         <div class="skills-row">${mainSkillEl}${equips}${hdTreasureSlotHtml()}</div>
         ${season === 'beifa' && editable
           ? `<div class="hd-deputy-row">
-              <button type="button" class="hd-deputy-btn" data-deputy-pick="1" title="副将须与主将同阵营；副将等级跟随主将、加点独立">${deputy ? 'Đổi phó tướng' : '＋ Chọn phó tướng (Bắc Phạt)'}</button>
+              <button type="button" class="hd-deputy-btn" data-deputy-pick="1" title="Phó tướng cùng phe và cùng cấp với chủ tướng, có điểm cộng riêng.">${deputy ? 'Đổi phó tướng' : '＋ Chọn phó tướng (Bắc Phạt)'}</button>
               ${deputy ? '<button type="button" class="hd-deputy-btn ghost" data-deputy-remove="1">Gỡ phó tướng</button>' : ''}
             </div>`
           : ''}
@@ -1203,7 +1207,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
         <div class="hd-side-labels">
           <span class="faction-badge ${FACTION_CLS[hero.faction] ?? ''}">${hero.faction}</span>
           <span class="hd-side-name" title="${hero.name}">${heroNameVi(hero.name)}${sp ? '<span class="sp-tag">SP</span>' : ''}${isFemale(heroId) ? '<span class="hd-female">Nữ</span>' : ''}</span>
-          <span class="hd-stars" title="红度 ${slot.redness}/5（每红 +10 自由属性点）">${rednessStars(slot.redness)}</span>
+          <span class="hd-stars" title="Sao đỏ ${slot.redness}/5 (mỗi sao thêm 10 điểm thuộc tính)">${rednessStars(slot.redness)}</span>
         </div>
       </div>`;
   };
@@ -1218,33 +1222,33 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     if (!cur) {
       // 外层 wrapper 高度由 flex 决定（不参与内容撑高），卡绝对定位填满 → 卡底边自动与右栏战法栏齐平
       return `<div class="hd-treasure-wrap is-empty"><div class="hd-treasure empty" ${editable ? 'data-treasure-open="1"' : ''} title="${editable ? 'Chọn bảo vật' : 'Thêm tướng vào đội để trang bị bảo vật'}">
-        <span class="ts-plus">＋</span><span class="ts-tip">选择宝物</span><span class="ts-sub">未佩戴</span>
+        <span class="ts-plus">＋</span><span class="ts-tip">Chọn bảo vật</span><span class="ts-sub">Chưa trang bị</span>
       </div></div>`;
     }
     const t = TREASURES_BY_ID[cur.treasureId];
     if (!t) return '';
     const affix = cur.affix ? AFFIXES[cur.affix.name] : null;
     const tier = affix && cur.affix ? affixTier(affix, cur.affix.value) : null;
-    const effText = t.effects.map((e) => `${e.name}：${e.desc}`).join('\n');
+    const effText = t.effects.map((e) => `${teamTermVi(e.name)}：${teamDetailVi(e.desc)}`).join('\n');
     const affixLine =
       affix && cur.affix
-        ? `<span class="ts-affix ${tier}">${affix.name}<b>${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}</b></span>`
-        : `<span class="ts-affix none">未锻造</span>`;
-    const tip = `${t.name}（${t.type}）· ${cur.level ?? 10} 级\n【自带特效】\n${effText}${
+        ? `<span class="ts-affix ${tier}">${teamTermVi(affix.name)}<b>${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}</b></span>`
+        : `<span class="ts-affix none">Chưa rèn</span>`;
+    const tip = `${teamTermVi(t.name)}（${teamTermVi(t.type)}）· Cấp ${cur.level ?? 10}\nHiệu ứng có sẵn\n${effText}${
       affix && cur.affix
-        ? `\n【锻造词条】${affix.name} ${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}（区间 ${affix.min}~${affix.max}）`
-        : '\n【锻造词条】未选择（点击图片可选）'
+        ? `\nThuộc tính rèn: ${teamTermVi(affix.name)} ${cur.affix.value}${affix.unit === 'percent' ? '%' : ''}(khoảng ${affix.min}–${affix.max})`
+        : '\nChưa chọn thuộc tính rèn. Nhấn ảnh để chọn.'
     }`;
     // 横版卡面（用户 2026-09-21 口径）：左侧宝物图，右侧竖排「稀有度 / 锻造词条 / 宝物名」；
     // 卡宽 = 左栏宽（与画像同宽 156），高度自适应到与右栏战法栏底部齐平。
-    return `<div class="hd-treasure-wrap"><div class="hd-treasure filled" ${editable ? 'data-treasure-open="1"' : ''} title="${tip}">
-      <img class="ts-img" src="${asset(t.image)}" alt="${t.name}" onerror="this.style.display='none'" />
+    return `<div class="hd-treasure-wrap"><div class="hd-treasure filled" ${editable ? 'data-treasure-open="1"' : ''} title="${escapeUi(tip)}">
+      <img class="ts-img" src="${asset(t.image)}" alt="${teamTermVi(t.name)}" onerror="this.style.display='none'" />
       <div class="ts-info">
-        <span class="ts-rarity">稀世<i>${cur.level ?? 10} 级</i></span>
+        <span class="ts-rarity">Hiếm<i>Cấp ${cur.level ?? 10}</i></span>
         ${affixLine}
-        <span class="ts-name">${t.name}</span>
+        <span class="ts-name">${teamTermVi(t.name)}</span>
       </div>
-      ${editable ? '<span class="ts-remove" title="卸下宝物">×</span>' : ''}
+      ${editable ? '<span class="ts-remove" title="Gỡ bảo vật">×</span>' : ''}
     </div></div>`;
   };
 
@@ -1256,18 +1260,18 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
   const hdChenshouSlotHtml = (): string => {
     const cs = slot.chenshou;
     if (!cs) {
-      return `<div class="hd-cs empty" ${editable ? 'data-cs-open="1"' : ''} title="${editable ? '点击使用陈寿特性（一名武将仅能使用一种）' : '放入阵容后可使用陈寿特性'}">
-        <span class="cs-plus">＋</span><span class="cs-tip">陈寿特性</span>
+      return `<div class="hd-cs empty" ${editable ? 'data-cs-open="1"' : ''} title="${editable ? 'Chọn một đặc tính Trần Thọ cho tướng' : 'Thêm tướng vào đội để dùng đặc tính Trần Thọ'}">
+        <span class="cs-plus">＋</span><span class="cs-tip">Đặc tính Trần Thọ</span>
       </div>`;
     }
     const def = CHENSHOU_BY_ID[cs.featureId];
     if (!def) return '';
-    const tipText = `${def.name}（${def.combat ? '战斗生效' : '非战斗'}）\\n${def.desc}${def.note ? `\\n注：${def.note}` : ''}`;
-    return `<div class="hd-cs filled" ${editable ? 'data-cs-open="1"' : ''} title="${tipText}">
-      <span class="cs-name">${def.shortName}</span>
+    const tipText = `${teamTermVi(def.name)} (${def.combat ? 'Có hiệu lực trong trận' : 'Ngoài trận'}）\\n${teamDetailVi(def.desc)}${def.note ? `\\nGhi chú: ${teamDetailVi(def.note)}` : ''}`;
+    return `<div class="hd-cs filled" ${editable ? 'data-cs-open="1"' : ''} title="${escapeUi(tipText)}">
+      <span class="cs-name">${teamTermVi(def.shortName)}</span>
       <span class="cs-val">${chenshouValueText(def, cs)}</span>
-      ${def.combat ? '' : '<span class="cs-flag">非战斗</span>'}
-      ${editable ? '<span class="cs-remove" title="清除陈寿特性">×</span>' : ''}
+      ${def.combat ? '' : '<span class="cs-flag">Ngoài trận</span>'}
+      ${editable ? '<span class="cs-remove" title="Gỡ đặc tính Trần Thọ">×</span>' : ''}
     </div>`;
   };
 
@@ -1302,28 +1306,28 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     // 只有「默认」一个、且默认也没有动态段时才是真空态；默认自带动态的武将仍要进来能看到
     if (list.length <= 1 && !list[0].loop) {
       return `<div class="hd-skin"><div class="hd-skin-empty">
-        该武将暂无额外外观<br /><span>客户端只给部分武将配了动态画像</span>
+        Tướng này chưa có ngoại hình bổ sung<br /><span>Chỉ một số tướng có ảnh động.</span>
       </div></div>`;
     }
     const cards = list
       .map((s) => {
         const on = s.id === cur.id ? ' on' : '';
-        const cost = s.cost ? `<span class="hd-skin-cost">风尚值 ${s.cost}</span>` : '';
-        const live = s.loop ? '<span class="hd-skin-live">动态</span>' : '';
+        const cost = s.cost ? `<span class="hd-skin-cost">Điểm ngoại hình ${s.cost}</span>` : '';
+        const live = s.loop ? '<span class="hd-skin-live">Ảnh động</span>' : '';
         return `
           <button type="button" class="hd-skin-card${on}" data-skin="${s.id}" role="option" aria-selected="${s.id === cur.id}">
-            <span class="hd-skin-thumb"><img src="${s.poster}" alt="${s.name}" loading="lazy" /></span>
-            <span class="hd-skin-name">${s.name}</span>
+            <span class="hd-skin-thumb"><img src="${s.poster}" alt="${teamTermVi(s.name)}" loading="lazy" /></span>
+            <span class="hd-skin-name">${teamTermVi(s.name)}</span>
             ${cost}${live}
           </button>`;
       })
       .join('');
     return `<div class="hd-skin">
-      <div class="hd-skin-title">武将外观<span class="hs-hint">切换后配将页大图与战报页同步</span></div>
-      <div class="hd-skin-list" role="listbox" aria-label="武将外观">${cards}</div>
-      <div class="hd-skin-note">当前：${cur.name}${cur.loop ? '（左侧为动态画像）' : ''}${
+      <div class="hd-skin-title">Ngoại hình tướng<span class="hs-hint">Áp dụng cho cả màn hình xếp đội và chiến báo</span></div>
+      <div class="hd-skin-list" role="listbox" aria-label="Ngoại hình tướng">${cards}</div>
+      <div class="hd-skin-note">Đang dùng: ${teamTermVi(cur.name)}${cur.loop ? ' (ảnh động ở bên trái)' : ''}${
         cur.cg
-          ? ` <button type="button" class="hd-skin-cg" data-skin-cg="${cur.cg}" data-skin-cg-name="${cur.name}">观看 CG</button>`
+          ? ` <button type="button" class="hd-skin-cg" data-skin-cg="${cur.cg}" data-skin-cg-name="${cur.name}">Xem hoạt cảnh</button>`
           : ''
       }</div>
     </div>`;
@@ -1336,7 +1340,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     mask.innerHTML = `<div class="hd-cg-box" role="dialog" aria-label="${name} CG">
       <video src="${src}" autoplay loop muted playsinline></video>
       <div class="hd-cg-cap">${name} · CG</div>
-      <button type="button" class="hd-cg-close" aria-label="关闭">×</button>
+      <button type="button" class="hd-cg-close" aria-label="Đóng">×</button>
     </div>`;
     mask.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
@@ -1407,16 +1411,16 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
         const def = SECONDARY_TROOPS[t];
         const selected = t === cur;
         const exclusive = def.exclusiveTrait.length
-          ? def.exclusiveTrait.map((s) => `<li>${s}</li>`).join('')
+          ? def.exclusiveTrait.map((s) => `<li>${escapeUi(teamDetailVi(s))}</li>`).join('')
           : '<li class="pending">Chưa có đặc tính riêng</li>';
         return `
-        <div class="troop-card ${selected ? 'selected' : ''}" data-troop="${t}" title="${selected ? '当前兵种' : '点击转换为' + t}">
+        <div class="troop-card ${selected ? 'selected' : ''}" data-troop="${t}" title="${selected ? 'Binh chủng hiện tại' : 'Đổi sang ' + teamTermVi(t)}">
           <div class="tc-head">
             <i class="tc-check">${selected ? '✓' : ''}</i>
-            <span class="tc-name">${t}</span>
-            ${def.exclusive ? '<span class="tc-exclusive">专属</span>' : ''}
+            <span class="tc-name">${teamTermVi(t)}</span>
+            ${def.exclusive ? '<span class="tc-exclusive">Riêng</span>' : ''}
           </div>
-          <div class="tc-family">${def.family}</div>
+          <div class="tc-family">${teamTermVi(def.family)}</div>
           <ul class="tc-traits">${exclusive}</ul>
         </div>`;
       })
@@ -1427,28 +1431,28 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     const traitSlots = Array.from({ length: TRAIT_SLOTS_MAX }, (_, i) => {
       const picked = learned[i];
       const chosen = picked
-        ? `<button class="trait-chip picked" data-slot="${i}" title="点击更换/清空">${picked}<i class="chip-x">×</i></button>`
-        : `<button class="trait-chip empty" data-slot="${i}">+ 选择特性</button>`;
-      return `<div class="trait-slot"><span class="ts-label">特性 ${i + 1}</span>${chosen}</div>`;
+        ? `<button class="trait-chip picked" data-slot="${i}" title="Đổi hoặc gỡ đặc tính">${teamTermVi(picked)}<i class="chip-x">×</i></button>`
+        : `<button class="trait-chip empty" data-slot="${i}">+ Chọn đặc tính</button>`;
+      return `<div class="trait-slot"><span class="ts-label">Đặc tính ${i + 1}</span>${chosen}</div>`;
     }).join('');
 
     const poolHtml = !cur
-      ? '<div class="ph-tip">先选择二级兵种，再学习通用特性</div>'
+      ? '<div class="ph-tip">Chọn binh chủng nâng cao trước khi học đặc tính chung.</div>'
       : `<div class="trait-pool">${pool
           .map((t) => {
             const used = learned.includes(t);
-            return `<button class="trait-option ${used ? 'used' : ''}" data-pick="${t}" ${used ? 'disabled' : ''}>${t}</button>`;
+            return `<button class="trait-option ${used ? 'used' : ''}" data-pick="${t}" ${used ? 'disabled' : ''}>${teamTermVi(t)}</button>`;
           })
           .join('')}</div>`;
 
     return `
       <div class="hd-troop">
-        <div class="hd-troop-title">Đổi binh chủng<span class="ht-hint">基础兵种 · ${TYPE_NAME[hero.troopType] ?? ''}${cur ? ` → <b>${cur}</b>` : ''}</span></div>
+        <div class="hd-troop-title">Đổi binh chủng<span class="ht-hint">Binh chủng gốc · ${TYPE_NAME[hero.troopType] ?? ''}${cur ? ` → <b>${teamTermVi(cur)}</b>` : ''}</span></div>
         <div class="troop-cards">${cards}</div>
-        <div class="hd-troop-title">Đặc tính chung<span class="ht-hint">每个高级兵种 ${TRAIT_SLOTS_MAX} 栏，选自本兵系特性池</span></div>
+        <div class="hd-troop-title">Đặc tính chung<span class="ht-hint">Mỗi binh chủng nâng cao có ${TRAIT_SLOTS_MAX} ô đặc tính thuộc hệ của nó</span></div>
         <div class="trait-slots">${traitSlots}</div>
         ${poolHtml}
-        ${cur ? `<div class="ht-reset"><button class="troop-reset" data-reset="1">Về binh chủng gốc (${TYPE_NAME[hero.troopType] ?? ''}）</button></div>` : ''}
+        ${cur ? `<div class="ht-reset"><button class="troop-reset" data-reset="1">Về binh chủng gốc (${TYPE_NAME[hero.troopType] ?? ''})</button></div>` : ''}
       </div>`;
   };
 
@@ -1465,26 +1469,26 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
             (p, i) => `
         <div class="hd-plan">
           <div class="hp-head">
-            <span class="hp-name">${PLAN_NAMES[i] ?? `方案 ${i + 1}`}</span>
+            <span class="hp-name">${PLAN_NAMES[i] ?? `Cấu hình ${i + 1}`}</span>
             <span class="hp-time">${new Date(p.savedAt).toLocaleDateString('zh-CN')}</span>
           </div>
           <div class="hp-sum">${describeLoadout(p.loadout)}</div>
           <div class="hp-acts">
-            <button type="button" class="btn primary hp-apply" data-plan-apply="${p.id}"${canApply ? '' : ' disabled'} title="${canApply ? '把这份配置套到当前武将' : '放进阵容后可套用'}">套用</button>
-            <button type="button" class="btn beige hp-del" data-plan-del="${p.id}" title="删除这套方案">删除</button>
+            <button type="button" class="btn primary hp-apply" data-plan-apply="${p.id}"${canApply ? '' : ' disabled'} title="${canApply ? 'Áp dụng cấu hình này cho tướng' : 'Thêm tướng vào đội để áp dụng'}">Áp dụng</button>
+            <button type="button" class="btn beige hp-del" data-plan-del="${p.id}" title="Xóa cấu hình này">Xóa</button>
           </div>
         </div>`,
           )
           .join('')
-      : `<div class="hd-plan-empty">还没有保存的方案<span>把战法 / 加点 / 宝物 / 红度调成想要的样子，点右上「保存当前配置」；之后在任意队伍里一键套用。</span></div>`;
+      : `<div class="hd-plan-empty">Chưa có cấu hình đã lưu<span>Chỉnh chiến pháp, điểm cộng, bảo vật và sao đỏ rồi nhấn Lưu cấu hình hiện tại để dùng lại.</span></div>`;
     return `
       <div class="hd-plans">
         <div class="hp-bar">
-          <span class="hp-title">配置方案<span class="hp-hint">套用只换配置，不动武将</span></span>
+          <span class="hp-title">Cấu hình đã lưu<span class="hp-hint">Áp dụng cấu hình cho tướng hiện tại</span></span>
           <span class="hp-count">${plans.length} / ${PLAN_MAX}</span>
-          ${editable ? '<button type="button" class="btn hp-save" data-plan-save="1">保存当前配置</button>' : ''}
+          ${editable ? '<button type="button" class="btn hp-save" data-plan-save="1">Lưu cấu hình hiện tại</button>' : ''}
         </div>
-        ${editable ? `<div class="hp-cur">当前：${describeLoadout(loadoutOf(slot))}</div>` : '<div class="hp-cur tip">从武将池查看：放进阵容后可保存 / 套用方案</div>'}
+        ${editable ? `<div class="hp-cur">Hiện tại: ${describeLoadout(loadoutOf(slot))}</div>` : '<div class="hp-cur tip">Thêm tướng vào đội để lưu hoặc áp dụng cấu hình.</div>'}
         <div class="hp-list">${rows}</div>
       </div>`;
   };
@@ -1492,9 +1496,9 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
   const skillSlotHtml = (sid: string, main: boolean, tip: string): string => {
     const sk = SKILL_REGISTRY[sid];
     return `
-      <div class="skill-slot-row ${main ? 'main' : ''}" data-skill="${sid}" title="${tip}">
+      <div class="skill-slot-row ${main ? 'main' : ''}" data-skill="${sid}" title="${escapeUi(tip)}">
         ${skillIconHtml(sid)}
-        <span class="sslot-name">${main ? '主·' : ''}${skillNameVi(sk.name)}</span>
+        <span class="sslot-name">${main ? 'Chính · ' : ''}${skillNameVi(sk.name)}</span>
         <span class="sslot-type">${SKILL_TYPE_NAME[sk.type]}</span>
       </div>`;
   };
@@ -1508,7 +1512,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     // 红度
     body.querySelectorAll('.redness-pick i').forEach((el) => {
       (el as HTMLElement).onclick = () => {
-        if (!editable) { showNotice('放入阵容后可设置红度'); return; }
+        if (!editable) { showNotice('Thêm tướng vào đội để chỉnh sao đỏ'); return; }
         const r = Number((el as HTMLElement).dataset.r);
         const next = r === slot.redness && r === 1 ? 0 : r;
         h.onSetRedness(placed!.team, placed!.idx, next);
@@ -1549,7 +1553,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     const csSlot = body.querySelector('[data-cs-open]') as HTMLElement | null;
     csSlot?.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).classList.contains('cs-remove')) return;
-      if (!editable) { showNotice('放入阵容后可使用陈寿特性'); return; }
+      if (!editable) { showNotice('Thêm tướng vào đội để dùng đặc tính Trần Thọ'); return; }
       openChenshouPicker({
         team: placed!.team,
         idx: placed!.idx,
@@ -1605,25 +1609,25 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
         { once: true },
       );
     });
-    // 方案（板块 4）：保存当前配置 / 套用 / 删除 —— 只换配置，不动武将
+    // 方案（板块 4）：Lưu cấu hình hiện tại / 套用 / 删除 —— 只换配置，不动武将
     body.querySelector('[data-plan-save]')?.addEventListener('click', () => {
-      if (!placed) { showNotice('放进阵容后才能保存方案'); return; }
+      if (!placed) { showNotice('Thêm tướng vào đội để lưu cấu hình'); return; }
       const r = savePlan(heroId, loadoutOf(slot));
       if (!r.ok) { showNotice(r.error); return; }
       const idx = listPlans(heroId).findIndex((p) => p.id === r.plan.id);
-      showNotice(`已保存${PLAN_NAMES[idx] ?? '方案'}：${describeLoadout(r.plan.loadout)}`);
+      showNotice(`Đã lưu ${PLAN_NAMES[idx] ?? 'cấu hình'}: ${describeLoadout(r.plan.loadout)}`);
       redraw();
     });
     body.querySelectorAll('[data-plan-apply]').forEach((el) => {
       el.addEventListener('click', () => {
-        if (!placed) { showNotice('放进阵容后才能套用方案'); return; }
-        if (!h.onApplyLoadout) { showNotice('当前入口不支持套用方案'); return; }
+        if (!placed) { showNotice('Thêm tướng vào đội để áp dụng cấu hình'); return; }
+        if (!h.onApplyLoadout) { showNotice('Màn hình này chưa hỗ trợ áp dụng cấu hình'); return; }
         const list = listPlans(heroId);
         const idx = list.findIndex((p) => p.id === (el as HTMLElement).dataset.planApply);
         const plan = list[idx];
         if (!plan) return;
         h.onApplyLoadout(placed.team, placed.idx, plan.loadout);
-        showNotice(`已套用${PLAN_NAMES[idx] ?? '方案'}：${describeLoadout(plan.loadout)}`);
+        showNotice(`Đã áp dụng ${PLAN_NAMES[idx] ?? 'cấu hình'}: ${describeLoadout(plan.loadout)}`);
         redraw();
       });
     });
@@ -1640,7 +1644,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       return Math.max(0, budget - used);
     };
     const applyFree = (k: keyof SlotState['freePoints'], value: number): void => {
-      if (!editable) { showNotice('Thêm tướng vào đội để cộng điểm属性点'); return; }
+      if (!editable) { showNotice('Thêm tướng vào đội để cộng điểm thuộc tính'); return; }
       h.onSetFreePoints(placed!.team, placed!.idx, k, Math.max(0, value));
       redraw();
     };
@@ -1663,7 +1667,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       };
     });
     body.querySelector('.pt-reset')?.addEventListener('click', () => {
-      if (!editable) { showNotice('Thêm tướng vào đội để cộng điểm属性点'); return; }
+      if (!editable) { showNotice('Thêm tướng vào đội để cộng điểm thuộc tính'); return; }
       for (const [k] of STAT_NAMES) h.onSetFreePoints(placed!.team, placed!.idx, k, 0);
       redraw();
     });
@@ -1676,7 +1680,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     });
     body.querySelectorAll('[data-deputy-pick]').forEach((el) => {
       (el as HTMLElement).onclick = () => {
-        if (!placed) { showNotice('放入阵容后可佩戴副将'); return; }
+        if (!placed) { showNotice('Thêm tướng vào đội để chọn phó tướng'); return; }
         openDeputyPicker(placed.team, placed.idx, slot, h, redraw);
       };
     });
@@ -1716,7 +1720,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     // ── 兵种转换板块（兵种二选一 + 通用特性 2 栏）──
     const requireEditable = (): { team: 'red' | 'blue'; idx: number } | null => {
       if (!placed) {
-        showNotice('放入阵容后可转换兵种');
+        showNotice('Thêm tướng vào đội để đổi binh chủng');
         return null;
       }
       return { team: placed.team, idx: placed.idx };
@@ -1779,13 +1783,13 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       const rm = document.createElement('button');
       rm.className = 'btn beige rm-hero';
       rm.style.marginRight = '10px';
-      rm.textContent = '移除武将';
+      rm.textContent = 'Gỡ tướng';
       rm.onclick = () => { h.onRemoveHero(placed!.team, placed!.idx); close(); };
       foot.appendChild(rm);
     }
     const done = document.createElement('button');
     done.className = 'btn done beige';
-    done.textContent = '完成';
+    done.textContent = 'Xong';
     done.onclick = close;
     foot.appendChild(done);
   };
@@ -1864,7 +1868,7 @@ export function openDeputyDetail(opts: {
             <span class="pt-before">${dStats[k]}</span>
             <span class="pt-arrow">»</span>
             <span class="pt-after">${mixed[k]}</span>
-            <span class="pt-mix" title="主将 ${mainStats[k]} × 70% + 副将 ${dStats[k]} × 30%">合成</span>
+            <span class="pt-mix" title="Chủ tướng ${mainStats[k]} × 70% + phó tướng ${dStats[k]} × 30%">Kết hợp</span>
             <span class="pt-actions">
               <button type="button" class="pt-btn" data-ddec="${k}" ${d > 0 ? '' : 'disabled'}>−</button>
               <button type="button" class="pt-btn" data-dinc="${k}" ${remain > 0 ? '' : 'disabled'}>＋</button>
@@ -1885,7 +1889,7 @@ export function openDeputyDetail(opts: {
           <div class="hd-side-col">
             <div class="hd-portrait">
               <img src="${portraitSrc(deputy.heroId)}" alt="${hero.name}" onerror="this.style.display='none'" />
-              <div class="hd-stars" title="副将红度固定 0（官方副将不进阶）">${rednessStars(0)}</div>
+              <div class="hd-stars" title="Phó tướng có 0 sao đỏ">${rednessStars(0)}</div>
             </div>
           </div>
         </aside>
@@ -1893,22 +1897,22 @@ export function openDeputyDetail(opts: {
           <div class="hd-meta-row">
             <span class="hd-meta"><i>Binh chủng</i>${TYPE_NAME[hero.troopType] ?? TYPE_CHAR[hero.troopType] ?? '?'}</span>
             <span class="hd-meta"><i>Tầm đánh</i>${hero.attackRange}</span>
-            <span class="hd-meta"><i>等级</i>跟随主将 Lv.${level}</span>
+            <span class="hd-meta"><i>Cấp</i>Theo chủ tướng Lv.${level}</span>
           </div>
-          <div class="deputy-tip">主将${mainHero ? `「${mainHero.name}」` : ''}四维 = 主将 70% + 副将 30%；副将主战法占主将第二战法格，副将的兵种 / 宝物 / 陈寿 / 拆解战法不生效。</div>
+          <div class="deputy-tip">Bốn chỉ số của chủ tướng kết hợp 70% chủ tướng và 30% phó tướng. Chiến pháp chính của phó tướng chiếm ô thứ hai. Binh chủng, bảo vật, đặc tính Trần Thọ và chiến pháp tháo ra từ phó tướng không có hiệu lực.</div>
           <div class="hd-skills">
-            <div class="skills-title">副将主战法</div>
+            <div class="skills-title">Chiến pháp chính của phó tướng</div>
             <div class="skills-row">
               ${sid
-                ? `<div class="skill-slot-row main" data-dskill="${sid}" title="点击查看「${SKILL_REGISTRY[sid].name}」详情">
+                ? `<div class="skill-slot-row main" data-dskill="${sid}" title="Xem ${skillNameVi(SKILL_REGISTRY[sid].name)}">
                      ${skillIconHtml(sid)}<span class="sslot-name">${skillNameVi(SKILL_REGISTRY[sid].name)}</span><span class="sslot-type">${SKILL_TYPE_NAME[SKILL_REGISTRY[sid].type]}</span>
                    </div>`
-                : `<div class="skill-slot-row main disabled"><span class="sslot-name">主战法未实装</span></div>`}
+                : `<div class="skill-slot-row main disabled"><span class="sslot-name">Chưa mô phỏng chiến pháp chính</span></div>`}
             </div>
           </div>
           <div class="pt-wrap">
             <div class="pt-bar">
-              <span class="pt-title">副将加点（独立预算）</span>
+              <span class="pt-title">Điểm thuộc tính riêng của phó tướng</span>
               <span class="pt-remain">Còn <b>${remain}</b> / ${budget} điểm</span>
               <button type="button" class="btn beige pt-reset" ${used > 0 ? '' : 'disabled'}>Đặt lại</button>
             </div>
@@ -1920,12 +1924,12 @@ export function openDeputyDetail(opts: {
     const rm = document.createElement('button');
     rm.className = 'btn beige';
     rm.style.marginRight = '10px';
-    rm.textContent = '卸下副将';
+    rm.textContent = 'Gỡ phó tướng';
     rm.onclick = () => { h.onSetDeputy?.(opts.team, opts.idx, undefined); close(); };
     foot.appendChild(rm);
     const done = document.createElement('button');
     done.className = 'btn done beige';
-    done.textContent = '完成';
+    done.textContent = 'Xong';
     done.onclick = close;
     foot.appendChild(done);
 
@@ -1974,7 +1978,7 @@ export function openDeputyPicker(
   onDone: () => void
 ): void {
   const mainId = slot.heroId;
-  if (!mainId) { showNotice('请先放入主将'); return; }
+  if (!mainId) { showNotice('Hãy chọn chủ tướng trước.'); return; }
   const mainHero = getHeroById(mainId);
   if (!mainHero) return;
 
@@ -1983,13 +1987,13 @@ export function openDeputyPicker(
   const modal = document.createElement('div');
   modal.className = 'modal page-modal deputy-picker-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3>佩戴副将 · 主将 ${mainHero.name}（${mainHero.faction}）</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3>Chọn phó tướng cho ${heroNameVi(mainHero.name)} (${teamTermVi(mainHero.faction)})</h3><span class="m-close">×</span></div>
     <div class="m-body">
-      <div class="deputy-tip">北伐副本：副将须与主将同阵营；等级跟随主将，加点独立；副将主战法占主将第二战法格。</div>
-      <input class="deputy-search" type="search" placeholder="搜索同阵营武将（名字 / 拼音）" />
+      <div class="deputy-tip">Trong Bắc Phạt, phó tướng phải cùng phe với chủ tướng, dùng chung cấp và có điểm thuộc tính riêng. Chiến pháp chính của phó tướng chiếm ô thứ hai.</div>
+      <input class="deputy-search" type="search" placeholder="Tìm tướng cùng phe theo tên hoặc pinyin" />
       <div class="hero-grid deputy-grid"></div>
     </div>
-    <div class="m-foot"><button type="button" class="btn beige" data-cancel="1">取消</button></div>
+    <div class="m-foot"><button type="button" class="btn beige" data-cancel="1">Hủy</button></div>
   `;
   mask.appendChild(modal);
   document.body.appendChild(mask);
@@ -2023,7 +2027,7 @@ export function openDeputyPicker(
       grid.appendChild(card);
     }
     if (count === 0) {
-      grid.innerHTML = `<div class="deputy-empty">没有可用的同阵营武将（或搜索无命中）</div>`;
+      grid.innerHTML = `<div class="deputy-empty">Không tìm thấy tướng cùng phe phù hợp.</div>`;
     }
   };
   input.addEventListener('input', draw);
@@ -2042,7 +2046,7 @@ export function openSkillDetail(skillId: string): void {
   if (!s) return;
   const grade = skillGrade(skillId);
   const meta = BAIJIA_SKILL_META[skillId];
-  const tagText = meta?.setName ?? gradeLabel(grade);
+  const tagText = meta ? skillNameVi(meta.setName) : gradeLabel(grade);
   const info = SKILL_DESCS[skillId];
   const descriptions = [
     { title: 'Hiệu ứng cấp tối đa', source: info?.desc },
@@ -2175,7 +2179,7 @@ function openSkillPicker(team: 'red' | 'blue', slotIndex: number, slot: SlotStat
   modal.className = 'modal page-modal skill-pick-modal';
   modal.innerHTML = `
     <div class="m-head">
-      <h3>装配战法（${getHeroById(slot.heroId!)!.name}）</h3>
+      <h3>Trang bị chiến pháp cho ${heroNameVi(getHeroById(slot.heroId!)!.name)}</h3>
       <div class="pick-toolbar">
         <input type="text" placeholder="Tìm chiến pháp…" />
       </div>
@@ -2206,7 +2210,7 @@ function openSkillPicker(team: 'red' | 'blue', slotIndex: number, slot: SlotStat
       const item = document.createElement('div');
       item.className = 'skill-pick-item' + (used.has(id) ? ' used' : '');
       const tags = s.tags.length ? ` · ${s.tags.join(',')}` : '';
-      const tagText = BAIJIA_SKILL_META[id]?.setName ?? gradeLabel(skillGrade(id));
+      const tagText = BAIJIA_SKILL_META[id] ? skillNameVi(BAIJIA_SKILL_META[id].setName) : gradeLabel(skillGrade(id));
       item.innerHTML = `
         <div class="pick-line">
           ${skillIconHtml(id, 34)}
@@ -2268,7 +2272,7 @@ export function openHeroPicker(team: 'red' | 'blue', slotIndex: number, h: Edito
       card.className = 'hero-card' + (reason ? ' offline' : '');
       card.innerHTML = heroCardHtml(hero, 40, reason);
       card.title = reason
-        ? `【已下架 · 调试显示】${reason}\n${heroMainSkillName(hero)}｜${skillDescriptionVi(hero.skillDesc || '')}`
+        ? `Tướng thử nghiệm · ${reason}\n${heroMainSkillName(hero)}｜${skillDescriptionVi(hero.skillDesc || '')}`
         : `${heroMainSkillName(hero)}｜${skillDescriptionVi(hero.skillDesc || '')}`;
       card.onclick = () => { close(); openHeroDetail(hero.id, { target: { team, idx: slotIndex }, handlers: h }); };
       grid.appendChild(card);
@@ -2355,7 +2359,7 @@ export function openSkillBag(): void {
         lastBaijiaHero = meta.heroName;
         const head = document.createElement('div');
         head.className = 'bag-group';
-        head.textContent = `${meta.heroName} · 百家词条`;
+        head.textContent = `${heroNameVi(meta.heroName)} · Bách Gia`;
         grid.appendChild(head);
       }
       // 百家：战法名用武将原主战法名，红色标签显示具体词条（如 西陲立功 [靖边]）。
@@ -2414,7 +2418,7 @@ export interface BattleRecord {
   report: BattleReport;
 }
 
-const RESULT_LABEL: Record<string, string> = { win: '红胜', loss: '蓝胜', draw: 'Hòa' };
+const RESULT_LABEL: Record<string, string> = { win: 'Đỏ thắng', loss: 'Xanh thắng', draw: 'Hòa' };
 
 export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, onReuse?: (report: BattleReport) => void): void {
   const mask = document.createElement('div');
@@ -2493,7 +2497,7 @@ export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, 
       detail.innerHTML = '';
       const back = document.createElement('button');
       back.className = 'btn ghost expand-btn';
-      back.textContent = '返回简略战报 ▴';
+      back.textContent = 'Về tóm tắt ▴';
       back.onclick = () => renderDetail(r);
       detail.appendChild(back);
       detail.appendChild(createStatsView(r.report));
@@ -2501,8 +2505,8 @@ export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, 
 
     const btnPlayback = document.createElement('button');
     btnPlayback.className = 'btn ghost';
-    btnPlayback.textContent = '推演';
-    btnPlayback.title = '用战演录播片把这一场重新推演一遍（左右立绘对垒、逐镜演招、头像上浮恢复与状态）';
+    btnPlayback.textContent = 'Xem diễn biến';
+    btnPlayback.title = 'Xem lại từng hành động của trận này';
     btnPlayback.onclick = () => {
       openPlayback(r.report);
     };
@@ -2510,7 +2514,7 @@ export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, 
     const btnReuse = document.createElement('button');
     btnReuse.className = 'btn';
     btnReuse.textContent = 'Dùng lại đội hình';
-    btnReuse.title = '将本场红蓝双方的武将、战法与加点复制到配将区，便于快速实验';
+    btnReuse.title = 'Sao chép tướng, chiến pháp và điểm cộng của hai đội sang màn hình xếp đội';
     btnReuse.onclick = () => {
       onReuse?.(r.report);
       close();
@@ -2518,14 +2522,14 @@ export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, 
 
     const btnExpand = document.createElement('button');
     btnExpand.className = 'btn ghost';
-    btnExpand.textContent = '展开详细战报 ▾';
+    btnExpand.textContent = 'Xem chiến báo chi tiết ▾';
     btnExpand.onclick = () => {
       detail.innerHTML = '';
       const d2 = document.createElement('div');
       d2.appendChild(createBattleView(r.report).el);
       const collapse = document.createElement('button');
       collapse.className = 'btn ghost expand-btn';
-      collapse.textContent = '收起详细战报 ▴';
+      collapse.textContent = 'Thu gọn chiến báo ▴';
       collapse.onclick = () => renderDetail(r);
       detail.appendChild(collapse);
       detail.appendChild(d2);
@@ -2556,8 +2560,8 @@ export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, 
 }
 
 /**
- * 宝物三步弹窗（P4）：① 选宝物（40 件稀世网格）② 选词条（该宝物词条池 6~7 条）
- * ③ 选数值（官方区间内任意值，滑杆刻度用蓝/粉/红标注）。确认后写回 `SlotState.treasure`（默认 10 级）。
+ * 宝物三步弹窗（P4）：1. Chọn bảo vật（40 件稀世网格）2. Chọn thuộc tính（该宝物词条池 6~7 条）
+ * 3. Chọn giá trị（Khoảng giá trị gốc内任意值，滑杆刻度用蓝/粉/红标注）。确认后写回 `SlotState.treasure`（默认 10 级）。
  */
 export function openTreasurePicker(opts: {
   heroId: string;
@@ -2589,11 +2593,11 @@ export function openTreasurePicker(opts: {
   const treasure = (): TreasureDef => TREASURES_BY_ID[treasureId];
   const affixOf = (): AffixDef | null => (affixName ? AFFIXES[affixName] ?? null : null);
   const suffix = (a: AffixDef | null): string =>
-    a && a.unit === 'percent' ? '%' : a && a.unit === 'round' ? ' 回合' : '';
+    a && a.unit === 'percent' ? '%' : a && a.unit === 'round' ? ' lượt' : '';
   const fmt = (n: number, a: AffixDef | null): string => `${n}${suffix(a)}`;
 
   const stepBar = (): string =>
-    `<div class="tp-steps"><span class="${step === 1 ? 'on' : ''}">① 选宝物</span><span class="${step === 2 ? 'on' : ''}">② 选词条</span><span class="${step === 3 ? 'on' : ''}">③ 选数值</span></div>`;
+    `<div class="tp-steps"><span class="${step === 1 ? 'on' : ''}">1. Chọn bảo vật</span><span class="${step === 2 ? 'on' : ''}">2. Chọn thuộc tính</span><span class="${step === 3 ? 'on' : ''}">3. Chọn giá trị</span></div>`;
 
   /**
    * 手机端详情抽屉是否展开（YG 2026-11-05 第 3 条）。
@@ -2606,28 +2610,28 @@ export function openTreasurePicker(opts: {
 
   const step1 = (): string => {
     const cards = TREASURES.map(
-      (t) => `<button class="tp-card${t.id === treasureId ? ' on' : ''}" data-tid="${t.id}" title="${t.name}（${t.type}）">
+      (t) => `<button class="tp-card${t.id === treasureId ? ' on' : ''}" data-tid="${t.id}" title="${teamTermVi(t.name)}（${teamTermVi(t.type)}）">
         <img src="${asset(t.icon)}" alt="" onerror="this.style.display='none'" />
-        <span class="tp-name">${t.name}</span><span class="tp-type">${t.type}</span>
+        <span class="tp-name">${teamTermVi(t.name)}</span><span class="tp-type">${teamTermVi(t.type)}</span>
       </button>`,
     ).join('');
     const t = treasure();
-    const eff = t.effects.map((e) => `<div class="tp-eff"><b>${e.name}</b>：${e.desc}</div>`).join('');
-    const hint = `<div class="tp-hint">自带特效按宝物等级计算（默认 10 级：一阶/二阶 = 官方数值 × 5，三阶固定）</div>`;
+    const eff = t.effects.map((e) => `<div class="tp-eff"><b>${teamTermVi(e.name)}</b>: ${escapeUi(teamDetailVi(e.desc))}</div>`).join('');
+    const hint = `<div class="tp-hint">Hiệu ứng có sẵn tính theo cấp bảo vật. Ở cấp 10 mặc định, bậc 1 và 2 bằng giá trị gốc × 5, bậc 3 giữ cố định.</div>`;
     const detail = (showName: boolean): string =>
-      `<div class="tp-detail">${showName ? `<div class="tp-detail-name">${t.name} · ${t.type} · 稀世</div>` : ''}${eff}${hint}</div>`;
-    const foot = `<div class="tp-foot"><button class="tp-next">下一步：选词条</button></div>`;
+      `<div class="tp-detail">${showName ? `<div class="tp-detail-name">${teamTermVi(t.name)} · ${teamTermVi(t.type)} · Hiếm</div>` : ''}${eff}${hint}</div>`;
+    const foot = `<div class="tp-foot"><button class="tp-next">Tiếp theo: Chọn thuộc tính</button></div>`;
     if (!mobileUI) return `${stepBar()}<div class="tp-grid">${cards}</div>${detail(true)}${foot}`;
     // 手机：详情收进贴底抽屉，收起态只留 44px 把手（名字 + 详情 ▴），网格吃掉整屏高度
     return `${stepBar()}
       <div class="tp-grid">${cards}</div>
       <div class="tp-sheet${sheetOpen ? ' is-open' : ''}">
         <div class="tp-sheet-handle" data-sheet-toggle="1" role="button" tabindex="0"
-          aria-expanded="${sheetOpen ? 'true' : 'false'}" aria-label="展开或收起宝物详情">
+          aria-expanded="${sheetOpen ? 'true' : 'false'}" aria-label="Mở hoặc thu gọn chi tiết bảo vật">
           <span class="tp-sheet-grip"></span>
-          <span class="tp-sheet-title">${t.name} · ${t.type} · 稀世</span>
-          ${sheetOpen ? '' : '<button class="tp-sheet-next" type="button">下一步</button>'}
-          <span class="tp-sheet-toggle">${sheetOpen ? '收起 ▾' : '详情 ▴'}</span>
+          <span class="tp-sheet-title">${teamTermVi(t.name)} · ${teamTermVi(t.type)} · Hiếm</span>
+          ${sheetOpen ? '' : '<button class="tp-sheet-next" type="button">Tiếp theo</button>'}
+          <span class="tp-sheet-toggle">${sheetOpen ? 'Thu gọn ▾' : 'Chi tiết ▴'}</span>
         </div>
         <div class="tp-sheet-body">${detail(false)}${foot}</div>
       </div>`;
@@ -2640,13 +2644,13 @@ export function openTreasurePicker(opts: {
         const a = AFFIXES[name];
         if (!a) return '';
         const color = a.hint
-          ? `蓝 ≤ ${fmt(a.hint.blueMax, a)} ｜ 粉 ${fmt(a.hint.pinkMin, a)}${
+          ? `Xanh ≤ ${fmt(a.hint.blueMax, a)} · Hồng ${fmt(a.hint.pinkMin, a)}${
               a.hint.pinkMin === a.hint.pinkMax ? '' : '~' + fmt(a.hint.pinkMax, a)
-            } ｜ 红 ${a.hint.red == null ? '—' : fmt(a.hint.red, a)}`
+            } · Đỏ ${a.hint.red == null ? '—' : fmt(a.hint.red, a)}`
           : '';
         return `<button class="tp-affix${name === affixName ? ' on' : ''}" data-affix="${name}">
-          <span class="tp-affix-name">${name}</span>
-          <span class="tp-affix-desc">${a.desc}</span>
+          <span class="tp-affix-name">${teamTermVi(name)}</span>
+          <span class="tp-affix-desc">${escapeUi(teamDetailVi(a.desc))}</span>
           <span class="tp-affix-color">${color}</span>
         </button>`;
       })
@@ -2654,13 +2658,13 @@ export function openTreasurePicker(opts: {
     // 客户端热更补录的四件新稀世（1126/1129/1132/1135）锻造词条池尚未解出 → 只能直接用自带特效
     const emptyHint =
       t.affixPool.length === 0
-        ? `<div class="tp-empty">该宝物由客户端热更表补录，锻造词条池尚未解出 —— 当前只能使用自带特效。</div>`
+        ? `<div class="tp-empty">Chưa có dữ liệu thuộc tính rèn cho bảo vật này. Bạn có thể dùng hiệu ứng có sẵn.</div>`
         : '';
     return `${stepBar()}
-      <div class="tp-sub">「${t.name}」可锻造出的词条（第 4 条 · ${t.affixPool.length} 条随机其一；前 3 条为宝物自带特效）</div>
+      <div class="tp-sub">Thuộc tính rèn của ${teamTermVi(t.name)}. Ô thứ tư lấy một trong ${t.affixPool.length} thuộc tính. Ba ô đầu là hiệu ứng có sẵn.</div>
       ${emptyHint}
       <div class="tp-affixes">${rows}</div>
-      <div class="tp-foot"><button class="tp-back">← 上一步</button><button class="tp-skip">不锻造（仅用自带特效）</button></div>`;
+      <div class="tp-foot"><button class="tp-back">← Quay lại</button><button class="tp-skip">Dùng hiệu ứng có sẵn</button></div>`;
   };
 
   const step3 = (): string => {
@@ -2669,22 +2673,22 @@ export function openTreasurePicker(opts: {
     const tier = affixTier(a, value);
     const ticks = a.hint
       ? `<div class="tp-legend">
-          <span class="dot blue${tier === 'blue' ? ' on' : ''}"></span><span class="blue">蓝</span>
-          <span class="dot pink${tier === 'pink' ? ' on' : ''}"></span><span class="pink">粉</span>
-          <span class="dot red${tier === 'red' ? ' on' : ''}"></span><span class="red">红</span>
-          <span class="tp-legend-text">蓝 ≤ ${fmt(a.hint.blueMax, a)} ｜ 粉 ${fmt(a.hint.pinkMin, a)}${
+          <span class="dot blue${tier === 'blue' ? ' on' : ''}"></span><span class="blue">Xanh</span>
+          <span class="dot pink${tier === 'pink' ? ' on' : ''}"></span><span class="pink">Hồng</span>
+          <span class="dot red${tier === 'red' ? ' on' : ''}"></span><span class="red">Đỏ</span>
+          <span class="tp-legend-text">Xanh ≤ ${fmt(a.hint.blueMax, a)} · Hồng ${fmt(a.hint.pinkMin, a)}${
             a.hint.pinkMin === a.hint.pinkMax ? '' : '~' + fmt(a.hint.pinkMax, a)
-          } ｜ 红 ${a.hint.red == null ? '—' : fmt(a.hint.red, a)}</span>
+          } · Đỏ ${a.hint.red == null ? '—' : fmt(a.hint.red, a)}</span>
         </div>`
       : '';
     return `${stepBar()}
-      <div class="tp-sub">第 4 条 · 锻造词条「${a.name}」：${a.desc}</div>
+      <div class="tp-sub">Ô thứ tư · Thuộc tính rèn「${teamTermVi(a.name)}」: ${escapeUi(teamDetailVi(a.desc))}</div>
       <div class="tp-slider">
         <input type="range" min="${a.min}" max="${a.max}" step="1" value="${value}" class="tp-range" />
-        <div class="tp-value"><b class="${tier}">${fmt(value, a)}</b><span class="tp-tier ${tier}">当前档位：${AFFIX_TIER_NAME[tier]}</span><span class="tp-range-text">官方区间 ${fmt(a.min, a)} ~ ${fmt(a.max, a)}</span></div>
+        <div class="tp-value"><b class="${tier}">${fmt(value, a)}</b><span class="tp-tier ${tier}">Bậc hiện tại: ${AFFIX_TIER_NAME[tier]}</span><span class="tp-range-text">Khoảng giá trị gốc ${fmt(a.min, a)} ~ ${fmt(a.max, a)}</span></div>
         ${ticks}
       </div>
-      <div class="tp-foot"><button class="tp-back">← 上一步</button><button class="tp-ok">确认佩戴</button></div>`;
+      <div class="tp-foot"><button class="tp-back">← Quay lại</button><button class="tp-ok">Trang bị</button></div>`;
   };
 
   const confirm = (): void => {
@@ -2751,7 +2755,7 @@ export function openTreasurePicker(opts: {
       const chip = modal.querySelector('.tp-tier');
       if (chip) {
         chip.className = `tp-tier ${t}`;
-        chip.textContent = `当前档位：${AFFIX_TIER_NAME[t]}`;
+        chip.textContent = `Bậc hiện tại: ${AFFIX_TIER_NAME[t]}`;
       }
       modal.querySelectorAll('.tp-legend .dot').forEach((d) => {
         const el = d as HTMLElement;
@@ -2785,15 +2789,15 @@ export function chenshouValueText(def: ChenshouFeatureDef, cs: ChenshouLoadout):
     case 'take_reduce':
       return `−${cs.value}%`;
     case 'stat_point':
-      return `共${cs.value}点`;
+      return `${cs.value} điểm`;
     case 'cost_up':
-      return `统率+${cs.value}`;
+      return `Thống lĩnh +${cs.value}`;
     case 'cost_down':
-      return `统率−${cs.value}`;
+      return `Thống lĩnh −${cs.value}`;
     case 'faction':
-      return cs.faction ? `${cs.faction}` : '未选阵营';
+      return cs.faction ? teamTermVi(cs.faction) : 'Chưa chọn phe';
     case 'star_up':
-      return '五星';
+      return '5 sao';
     default:
       return def.unit === 'percent' ? `${cs.value}%` : `${cs.value}`;
   }
@@ -2857,8 +2861,8 @@ export function openChenshouPicker(opts: {
       `<div class="cs-group-title">${title}</div>` +
       list
         .map(
-          (f) => `<button class="cs-item${f.id === featureId ? ' on' : ''}" data-cs-id="${f.id}" title="${f.desc}">
-            <span class="cs-item-name">${f.shortName}</span>
+          (f) => `<button class="cs-item${f.id === featureId ? ' on' : ''}" data-cs-id="${f.id}" title="${escapeUi(teamDetailVi(f.desc))}">
+            <span class="cs-item-name">${teamTermVi(f.shortName)}</span>
             <span class="cs-item-kind">${
               f.valueKind === 'slider'
                 ? `${f.min}${f.unit === 'percent' ? '%' : ''}~${f.max}${f.unit === 'percent' ? '%' : ''}`
@@ -2866,48 +2870,48 @@ export function openChenshouPicker(opts: {
                   ? `${f.defaultValue}${f.unit === 'percent' ? '%' : ''}`
                   : '—'
             }</span>
-            ${f.combat ? '' : '<span class="cs-item-tag">非战斗</span>'}
+            ${f.combat ? '' : '<span class="cs-item-tag">Ngoài trận</span>'}
           </button>`
         )
         .join('');
     const combat = CHENSHOU_FEATURES.filter((f) => f.combat);
     const non = CHENSHOU_FEATURES.filter((f) => !f.combat);
-    return `<div class="cs-list">${group(combat, '战斗生效')}${group(non, '非战斗（仅展示，本模拟器不结算）')}</div>`;
+    return `<div class="cs-list">${group(combat, 'Có hiệu lực trong trận')}${group(non, 'Ngoài trận (chỉ hiển thị)')}</div>`;
   };
 
   const renderRight = (): string => {
     const d = def();
     if (!d) {
       return `<div class="cs-detail empty">
-        <div class="cs-empty-tip">从左侧选择一条陈寿特性</div>
-        <div class="cs-empty-sub">包内共 ${CHENSHOU_FEATURES.length} 条（heroid 106001~106017）· 一名武将仅能使用一种</div>
+        <div class="cs-empty-tip">Chọn đặc tính Trần Thọ ở bên trái</div>
+        <div class="cs-empty-sub">Có ${CHENSHOU_FEATURES.length} đặc tính. Mỗi tướng chỉ có thể dùng một đặc tính.</div>
       </div>`;
     }
     const parts: string[] = [];
-    parts.push(`<div class="cs-d-name">${d.name}<span class="cs-d-tag${d.combat ? '' : ' non'}">${d.combat ? '战斗生效' : '仅展示'}</span></div>`);
-    parts.push(`<div class="cs-d-desc">${d.desc}</div>`);
+    parts.push(`<div class="cs-d-name">${teamTermVi(d.name)}<span class="cs-d-tag${d.combat ? '' : ' non'}">${d.combat ? 'Có hiệu lực trong trận' : 'Chỉ hiển thị'}</span></div>`);
+    parts.push(`<div class="cs-d-desc">${escapeUi(teamDetailVi(d.desc))}</div>`);
 
     if (d.valueKind === 'slider') {
       parts.push(`<div class="cs-slider">
         <input type="range" min="${d.min}" max="${d.max}" step="1" value="${value}" class="cs-range" />
-        <div class="cs-slider-line"><b class="cs-cur">${value}${d.unit === 'percent' ? '%' : ' 点'}</b>
-        <span class="cs-range-text">包内区间 ${d.min}${d.unit === 'percent' ? '%' : ''} ~ ${d.max}${d.unit === 'percent' ? '%' : ''}（引擎禁随机，由你选值）</span></div>
+        <div class="cs-slider-line"><b class="cs-cur">${value}${d.unit === 'percent' ? '%' : ' điểm'}</b>
+        <span class="cs-range-text">Khoảng giá trị ${d.min}${d.unit === 'percent' ? '%' : ''} ~ ${d.max}${d.unit === 'percent' ? '%' : ''} (tự chọn giá trị)</span></div>
       </div>`);
     } else if (d.valueKind === 'fixed') {
-      parts.push(`<div class="cs-fixed">包内固定值：<b>${d.defaultValue}${d.unit === 'percent' ? '%' : ''}</b></div>`);
+      parts.push(`<div class="cs-fixed">Giá trị cố định: <b>${d.defaultValue}${d.unit === 'percent' ? '%' : ''}</b></div>`);
     }
 
     if (d.kind === 'faction') {
-      parts.push(`<div class="cs-sub-title">目标阵营（改为享受该阵营的战斗、政策加成）</div>
+      parts.push(`<div class="cs-sub-title">Chọn phe để nhận thưởng chiến đấu và chính sách của phe đó</div>
         <div class="cs-factions">${CHENSHOU_FACTION_OPTIONS.map(
-          (f) => `<button class="cs-fac${f === faction ? ' on' : ''}" data-cs-fac="${f}">${f}</button>`
+          (f) => `<button class="cs-fac${f === faction ? ' on' : ''}" data-cs-fac="${f}">${teamTermVi(f)}</button>`
         ).join('')}</div>`);
     }
 
     if (d.kind === 'stat_point') {
       const used = allocTotal(alloc);
       const rest = value - used;
-      parts.push(`<div class="cs-sub-title">四维分配（合计须等于总量 ${value} 点，剩余 <b class="${rest === 0 ? 'ok' : 'warn'}">${rest}</b>）</div>
+      parts.push(`<div class="cs-sub-title">Phân bổ đủ ${value} điểm. Còn lại <b class="${rest === 0 ? 'ok' : 'warn'}">${rest}</b></div>
         <div class="cs-alloc">${(['attack', 'defense', 'strategy', 'speed'] as const)
           .map(
             (k) => `<div class="cs-alloc-row">
@@ -2920,14 +2924,14 @@ export function openChenshouPicker(opts: {
           .join('')}</div>`);
     }
 
-    if (d.note) parts.push(`<div class="cs-d-note">注：${d.note}</div>`);
+    if (d.note) parts.push(`<div class="cs-d-note">Ghi chú: ${escapeUi(teamDetailVi(d.note))}</div>`);
 
     const bad = d.kind === 'stat_point' && allocTotal(alloc) !== value;
     return `<div class="cs-detail">
       ${parts.join('')}
       <div class="cs-foot">
-        ${cur ? '<button class="cs-clear">清除特性</button>' : ''}
-        <button class="cs-ok"${bad ? ' disabled' : ''}>${bad ? '四维分配未等于总量' : '确认使用'}</button>
+        ${cur ? '<button class="cs-clear">Gỡ đặc tính</button>' : ''}
+        <button class="cs-ok"${bad ? ' disabled' : ''}>${bad ? 'Hãy phân bổ đủ điểm' : 'Áp dụng'}</button>
       </div>
     </div>`;
   };
@@ -2945,7 +2949,7 @@ export function openChenshouPicker(opts: {
 
   const render = (): void => {
     modal.innerHTML = `<div class="cs-body">
-      <div class="cs-head">陈寿特性<span class="cs-head-sub">赛季特色系统 · 一名武将仅能使用一种 · 数据来自包内 tb_cfg_hero 106001~106017</span></div>
+      <div class="cs-head">Đặc tính Trần Thọ<span class="cs-head-sub">Tính năng mùa giải. Mỗi tướng chỉ có thể dùng một đặc tính.</span></div>
       <div class="cs-main">${renderLeft()}${renderRight()}</div>
     </div>`;
 

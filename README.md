@@ -2,7 +2,9 @@
 
 > 《率土之滨》式回合制战斗的网页模拟器：自己配将、跑满 8 回合、逐条核对每一次伤害 —— 同一个种子，永远打出同一场。
 
-**▶ [在线试玩](https://ybytlai78-dev.github.io/stzb-battle-sim/)** 免安装 · 免注册 · 手机浏览器直接开 ｜ **⬇ [安卓安装包](https://github.com/ybytlai78-dev/stzb-battle-sim/releases/latest)** 正式签名 APK
+**[Tải bản Việt hóa cho Windows (.exe)](https://github.com/Tqduy2k3/stzb-battle-sim-vi/releases/download/vi-windows-v1/Mo-phong-ban-Viet.exe)** · Tải về và bấm đúp để mở trong trình duyệt.
+
+[Chơi thử bản gốc tiếng Trung](https://ybytlai78-dev.github.io/stzb-battle-sim/) · [APK tiếng Trung của dự án gốc](https://github.com/ybytlai78-dev/stzb-battle-sim/releases/latest)
 
 ![配将台](docs/screenshots/main.png)
 
@@ -30,6 +32,8 @@
 ## Bản tiếng Việt
 
 Bản Việt hóa của [trình mô phỏng gốc](https://github.com/ybytlai78-dev/stzb-battle-sim). Giao diện chính, tên tướng quen thuộc và tên chiến pháp có tiếng Việt. Kho chiến pháp có bản dịch mô tả ở cấp 1 và cấp tối đa, kèm nguyên văn tiếng Trung để đối chiếu.
+
+Trên Windows, mở file `Mo-phong-ban-Viet.exe` đã tải để dùng ngay. Để đóng hẳn, chọn **Thoát** từ biểu tượng trình mô phỏng ở khay hệ thống.
 
 Sau khi clone, mở terminal trong thư mục repo và chạy:
 
