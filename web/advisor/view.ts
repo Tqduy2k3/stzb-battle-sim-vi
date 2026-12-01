@@ -13,6 +13,7 @@
  *     合并进档案。抽取是**旁路**：失败、没 key、关掉开关都只影响档案，不影响对话。
  */
 import { SKILL_REGISTRY } from '../../src/data/skills';
+import { skillNameVi } from '../vi';
 import { avatarSrc, getHeroById, gradeFrame, gradeRibbon, MAIN_SKILL_IDS, skillGrade, skillTypeIcon, SLOTTED_HEROES } from '../heroes';
 import {
   activeProfile,
@@ -133,7 +134,7 @@ const FAKE_RUNS = 20;
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 const heroName = (id: string): string => getHeroById(id)?.name ?? id;
-const skillName = (id: string): string => SKILL_REGISTRY[id]?.name ?? id;
+const skillName = (id: string): string => skillNameVi(SKILL_REGISTRY[id]?.name ?? id);
 const num = (n: number): string => Math.round(n).toLocaleString('en-US');
 const clipText = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n)}…` : s);
 

@@ -24,6 +24,7 @@ import { slotDetailHtml } from './presetPanel';
 import { createBattleView, type BattleViewOpts } from './battleView';
 import { createBattleSummary, createStatsView, type SummaryOpts } from './battleSummary';
 import { SKILL_REGISTRY } from '../src/data/skills';
+import { skillNameVi, skillTypesVi } from './vi';
 
 const MAX_ROUNDS = 8;
 
@@ -93,7 +94,7 @@ function randomDSkills(count = 3): string[] {
 
 const RED_POSITIONS: General['position'][] = ['大营', '中军', '前锋'];
 const TYPE_NAME: Record<string, string> = { cavalry: '骑兵', infantry: '步兵', archer: '弓兵' };
-const SKILL_TYPE_NAME: Record<string, string> = { active: '主动', passive: '被动', command: '指挥', pursuit: '追击' };
+const SKILL_TYPE_NAME: Record<string, string> = skillTypesVi;
 
 function typeName(t: string): string {
   return SKILL_TYPE_NAME[t] ?? t;
@@ -207,12 +208,12 @@ function renderLabTeam(): void {
   const bonus = document.createElement('button');
   bonus.className = 'btn ghost team-bonus';
   bonus.type = 'button';
-  bonus.textContent = '部队加成';
+  bonus.textContent = 'Thưởng đội';
   bonus.onclick = () => openTroopBonusPanel('我方', state.red);
   const clear = document.createElement('button');
   clear.className = 'btn ghost team-clear';
   clear.type = 'button';
-  clear.textContent = '清空本队';
+  clear.textContent = 'Xóa đội';
   clear.onclick = () => {
     handlers.onClearTeam('red');
     renderLabTeam();
@@ -293,13 +294,13 @@ function renderRightPanel(): void {
     const team = dummyTeam;
     const count = team.slots.filter((s) => s.heroId).length;
     const swapBtn = pickDummy
-      ? `<button class="btn ghost gd-pick" type="button" title="从阵容预设里换一支队伍当木桩">换一支</button>`
+      ? `<button class="btn ghost gd-pick" type="button" title="从阵容预设里换一支队伍当木桩">Đổi đội mục tiêu</button>`
       : '';
     guardPanel.innerHTML = `
       <div class="gd-head">
-        <h2>木桩队伍</h2>
+        <h2>Đội mục tiêu</h2>
         ${swapBtn}
-        <button class="btn ghost gd-switch" type="button" title="改用可自由调四维的侍卫木桩">切回侍卫</button>
+        <button class="btn ghost gd-switch" type="button" title="改用可自由调四维的侍卫木桩">Dùng lính luyện tập</button>
       </div>
       <div class="gd-title">
         <span class="pi-no">#${team.no}</span>
@@ -317,25 +318,25 @@ function renderRightPanel(): void {
   }
   const troopOn = (t: TroopType) => (guard.troopType === t ? ' class="on"' : '');
   const pickBtn = pickDummy
-    ? `<button class="btn ghost gd-pick" type="button" title="从阵容预设里挑一支队伍当木桩（也可以在主站「预设」里点「设为木桩队伍」）">选木桩队伍</button>`
+    ? `<button class="btn ghost gd-pick" type="button" title="从阵容预设里挑一支队伍当木桩（也可以在主站「预设」里点「设为木桩队伍」）">Chọn đội mục tiêu</button>`
     : '';
   guardPanel.innerHTML = `
     <div class="gd-head">
-      <h2>木桩侍卫</h2>
+      <h2>Lính luyện tập</h2>
       ${pickBtn}
     </div>
-    <div class="g-row"><label>兵种</label><div class="g-troops">
-      <button type="button" data-troop="cavalry"${troopOn('cavalry')}>骑</button>
-      <button type="button" data-troop="infantry"${troopOn('infantry')}>步</button>
-      <button type="button" data-troop="archer"${troopOn('archer')}>弓</button>
+    <div class="g-row"><label>Binh chủng</label><div class="g-troops">
+      <button type="button" data-troop="cavalry"${troopOn('cavalry')}>Kỵ</button>
+      <button type="button" data-troop="infantry"${troopOn('infantry')}>Bộ</button>
+      <button type="button" data-troop="archer"${troopOn('archer')}>Cung</button>
     </div></div>
     <div class="g-grid">
-      <div class="g-row"><label>攻击</label><input type="number" id="g-attack" value="${guard.attack}" min="0" /></div>
-      <div class="g-row"><label>防御</label><input type="number" id="g-defense" value="${guard.defense}" min="0" /></div>
-      <div class="g-row"><label>谋略</label><input type="number" id="g-strategy" value="${guard.strategy}" min="0" /></div>
-      <div class="g-row"><label>速度</label><input type="number" id="g-speed" value="${guard.speed}" min="0" /></div>
+      <div class="g-row"><label>Công</label><input type="number" id="g-attack" value="${guard.attack}" min="0" /></div>
+      <div class="g-row"><label>Thủ</label><input type="number" id="g-defense" value="${guard.defense}" min="0" /></div>
+      <div class="g-row"><label>Mưu</label><input type="number" id="g-strategy" value="${guard.strategy}" min="0" /></div>
+      <div class="g-row"><label>Tốc</label><input type="number" id="g-speed" value="${guard.speed}" min="0" /></div>
     </div>
-    <div class="g-row g-row-full"><label>兵力</label><input type="number" id="g-troops" value="${guard.troops}" min="0" step="100" /></div>
+    <div class="g-row g-row-full"><label>Quân số</label><input type="number" id="g-troops" value="${guard.troops}" min="0" step="100" /></div>
   `;
   bindGuardPanel();
   guardPanel.querySelector('.gd-pick')?.addEventListener('click', () => pickDummy?.());
@@ -501,7 +502,7 @@ export function simulate(count: SimRunCount): void {
     lastReports = seeds.map((s) => runOne(s));
     showAnalysis();
   } catch (e) {
-    if (errBox) errBox.textContent = `模拟失败：${(e as Error).message}`;
+    if (errBox) errBox.textContent = `Lỗi mô phỏng:${(e as Error).message}`;
   }
 }
 
@@ -533,7 +534,7 @@ function renderAnalysis(): void {
   head.className = 'la-head';
   const back = document.createElement('button');
   back.className = 'btn ghost';
-  back.textContent = '← 返回实验室';
+  back.textContent = '← Về thử sát thương';
   back.onclick = backToLab;
   head.appendChild(back);
 
@@ -559,7 +560,7 @@ function renderAnalysis(): void {
   // 场次提示：分析页看不到底栏的种子信息，这里标出本次是十次还是五十次统计
   const countTag = document.createElement('span');
   countTag.className = 'la-count';
-  countTag.textContent = `共 ${lastReports.length} 场`;
+  countTag.textContent = `${lastReports.length} trận`;
   head.appendChild(countTag);
   // 多场：战报类 tab 提供选场
   if (lastReports.length > 1 && analysisTab !== 'analysis') {
@@ -647,7 +648,7 @@ function renderDamageAnalysis(container: HTMLElement): void {
       <div class="sc-head">
         <img class="sc-avatar" src="${avatarSrc(heroIdOf(g))}" alt="" onerror="this.style.display='none'" />
         <span>${g.name}</span><span class="sc-pos">${g.position ?? '前锋'} · Lv${g.level ?? 40}</span>
-        <span class="sc-main-skill">${mainId ? (SKILL_REGISTRY[mainId]?.name ?? '') : '无主战法'}</span>
+        <span class="sc-main-skill">${mainId ? skillNameVi(SKILL_REGISTRY[mainId]?.name ?? '') : 'Chưa có chiến pháp chính'}</span>
       </div>
       <div class="sc-body">
         <div class="sc-pie">${pieSvg(parts)}</div>
@@ -748,11 +749,11 @@ export function mountDamageLab(root: HTMLElement, opts: DamageLabOptions): void 
   controlBar = document.createElement('footer');
   controlBar.className = 'control-bar lab-control';
   controlBar.innerHTML = `
-    <label title="随机种子由系统自动生成，每次模拟都会更换">随机种子 <span class="fixed" id="lab-seed">自动</span></label>
-    <label>我方士气 <input type="number" id="lab-morale" value="${myMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
+    <label title="随机种子由系统自动生成，每次模拟都会更换">Mã ngẫu nhiên <span class="fixed" id="lab-seed">Tự động</span></label>
+    <label>Sĩ khí phe ta <input type="number" id="lab-morale" value="${myMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
     <span class="spacer"></span>
-    <button id="sim-10" class="btn">模拟十次</button>
-    <button id="sim-50" class="btn primary">模拟五十次</button>
+    <button id="sim-10" class="btn">Mô phỏng 10 trận</button>
+    <button id="sim-50" class="btn primary">Mô phỏng 50 trận</button>
   `;
   app.appendChild(controlBar);
   seedInfo = controlBar.querySelector('#lab-seed')!;

@@ -9,6 +9,7 @@ import { SECONDARY_TROOPS } from '../src/engine/secondaryTroop';
 import { SKILL_REGISTRY } from '../src/data/skills';
 import { avatarSrc, heroIdOf } from './heroes';
 import { RESULT_GLYPH } from './resultGlyph';
+import { heroNameVi, skillNameVi } from './vi';
 
 /** 事件流渲染附加上下文：组头兵力与红蓝分色（不改事件字符串口径） */
 interface RenderEvCtx {
@@ -22,20 +23,20 @@ interface RenderEvCtx {
 
 /** 准备阶段标题：设施（四大营）/ 阵容（内含四段加成）/ 宝物 / 陈寿特性 / 战法 */
 const PHASE_LABEL: Record<'facility' | 'formation' | 'treasure' | 'chenshou' | 'skill', string> = {
-  facility: '设施加成',
-  formation: '阵容',
-  treasure: '宝物',
-  chenshou: '陈寿特性',
-  skill: '战法',
+  facility: 'Thưởng công trình',
+  formation: 'Đội hình',
+  treasure: 'Bảo vật',
+  chenshou: 'Đặc tính Trần Thọ',
+  skill: 'Chiến pháp',
 };
 
 const PHASE_NAME: Record<string, string> = {
-  active_skill: '主动战法判定',
-  normal_attack: '普通攻击',
-  pursuit_skill: '追击战法判定',
-  command_skill: '指挥战法',
-  passive_skill: '被动战法',
-  dot_tick: '持续伤害',
+  active_skill: 'Xét chiến pháp chủ động',
+  normal_attack: 'Đòn đánh thường',
+  pursuit_skill: 'Xét chiến pháp truy kích',
+  command_skill: 'Chiến pháp chỉ huy',
+  passive_skill: 'Chiến pháp bị động',
+  dot_tick: 'Sát thương theo lượt',
 };
 
 /** 站位序：准备阶段的行按 大营 → 中军 → 前锋 排 */
@@ -45,9 +46,9 @@ const POS_ORDER: Record<string, number> = { 大营: 0, 中军: 1, 前锋: 2 };
 type PrepBonusCategory = 'faction' | 'title' | 'troop';
 
 const PREP_CATEGORY_LABEL: Record<PrepBonusCategory, string> = {
-  faction: '阵营加成',
-  title: '称号加成',
-  troop: '兵种加成',
+  faction: 'Thưởng phe',
+  title: 'Thưởng danh hiệu',
+  troop: 'Thưởng binh chủng',
 };
 
 function escapeHtml(s: string): string {
@@ -130,8 +131,8 @@ export interface BattleViewOpts {
 }
 
 export function createBattleView(report: BattleReport, opts: BattleViewOpts = {}): BattleView {
-  const myLabel = opts.myLabel ?? '红队（我方）';
-  const enemyLabel = opts.enemyLabel ?? '蓝队（敌方）';
+  const myLabel = opts.myLabel ?? 'Đội đỏ (phe ta)';
+  const enemyLabel = opts.enemyLabel ?? 'Đội xanh (phe địch)';
   const root = document.createElement('div');
   root.className = 'battle-view';
 
@@ -139,11 +140,11 @@ export function createBattleView(report: BattleReport, opts: BattleViewOpts = {}
   const nameById = new Map<string, string>();
   const heroIdById = new Map<string, string>();
   for (const g of report.myTeam) {
-    nameById.set(g.id, g.name);
+    nameById.set(g.id, heroNameVi(g.name));
     heroIdById.set(g.id, heroIdOf(g));
   }
   for (const g of report.enemyTeam) {
-    nameById.set(g.id, g.name);
+    nameById.set(g.id, heroNameVi(g.name));
     heroIdById.set(g.id, heroIdOf(g));
   }
   const nm = (id: string) => nameById.get(id) ?? id;
@@ -261,7 +262,7 @@ export function createBattleView(report: BattleReport, opts: BattleViewOpts = {}
     <img class="res-glyph" src="${glyph.src}" alt="${glyph.alt}" />
     <span class="res">${resLabel}</span>
     <span>进行 ${report.rounds} 回合 · 种子 ${report.seed}</span>
-    <span>${myLabel}剩余 ${report.finalMyTroops.reduce((a, b) => a + b, 0).toLocaleString()} ｜ ${enemyLabel}剩余 ${report.finalEnemyTroops.reduce((a, b) => a + b, 0).toLocaleString()}</span>
+    <span>${myLabel} còn ${report.finalMyTroops.reduce((a, b) => a + b, 0).toLocaleString()} ｜ ${enemyLabel} còn ${report.finalEnemyTroops.reduce((a, b) => a + b, 0).toLocaleString()}</span>
   `;
   root.appendChild(banner);
 
@@ -315,20 +316,20 @@ export function createBattleView(report: BattleReport, opts: BattleViewOpts = {}
 
   const rail = document.createElement('aside');
   rail.className = 'dv-rail';
-  const btnDetail = railBtn('详');
-  const btnSimple = railBtn('简');
-  const btnPrev = railBtn('上');
+  const btnDetail = railBtn('Chi tiết');
+  const btnSimple = railBtn('Gọn');
+  const btnPrev = railBtn('Trước');
   const tabBtns: HTMLButtonElement[] = [];
   for (let r = 0; r <= report.rounds; r++) {
     const t = document.createElement('button');
     t.type = 'button';
     t.className = 'rtab';
-    t.textContent = r === 0 ? '始' : String(r);
+    t.textContent = r === 0 ? 'Đầu' : String(r);
     t.onclick = () => setRound(r);
     tabBtns.push(t);
   }
-  const btnNext = railBtn('下');
-  const btnPlay = railBtn('播');
+  const btnNext = railBtn('Sau');
+  const btnPlay = railBtn('Phát');
   // 回合号单独包一层：手机横屏高度只够放三四个，必须只让这一段滚，
   // 「详 / 简 / 上 / 下 / 播」这些控制键始终留在原位（桌面 display:contents，视觉零变化）。
   const roundsBox = document.createElement('div');
@@ -427,7 +428,7 @@ export function createBattleView(report: BattleReport, opts: BattleViewOpts = {}
 
   function setRound(r: number): void {
     current = Math.max(0, Math.min(report.rounds, r));
-    headTitle.textContent = current === 0 ? '回合前阶段' : `第 ${current} 回合`;
+    headTitle.textContent = current === 0 ? 'Giai đoạn chuẩn bị' : `Lượt ${current}`;
     btnPrev.disabled = current === 0;
     btnNext.disabled = current >= report.rounds;
     tabBtns.forEach((t, i) => {
@@ -459,7 +460,7 @@ export function createBattleView(report: BattleReport, opts: BattleViewOpts = {}
       if (evs.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'ev dim';
-        empty.textContent = '（本回合无行动）';
+        empty.textContent = 'Lượt này không có hành động';
         log.appendChild(empty);
       } else {
         // 回合前阶段 = 首个 unit_act_start 之前的事件（谋谟帷幄 / 先发 / 出奇 / DoT 回合前结算…）。
@@ -469,7 +470,7 @@ export function createBattleView(report: BattleReport, opts: BattleViewOpts = {}
         const pre = evs.slice(0, preEnd);
         const rest = evs.slice(preEnd);
         if (pre.length > 0) {
-          appendPhaseHead(log, '回合前阶段', 'es-round-pre');
+          appendPhaseHead(log, 'Giai đoạn chuẩn bị', 'es-round-pre');
           renderEvents(log, pre, nm, { toggle: togglePopup }, evCtx);
         }
         if (rest.length > 0) renderEvents(log, rest, nm, { toggle: togglePopup }, evCtx);
@@ -483,17 +484,17 @@ export function createBattleView(report: BattleReport, opts: BattleViewOpts = {}
   btnPlay.onclick = () => {
     if (timer !== null) {
       clearInterval(timer); timer = null;
-      btnPlay.textContent = '播';
+      btnPlay.textContent = 'Phát';
       btnPlay.classList.remove('is-on');
       return;
     }
     if (current >= report.rounds) setRound(0);
-    btnPlay.textContent = '停';
+    btnPlay.textContent = 'Dừng';
     btnPlay.classList.add('is-on');
     timer = window.setInterval(() => {
       if (current >= report.rounds) {
         clearInterval(timer!); timer = null;
-        btnPlay.textContent = '播';
+        btnPlay.textContent = 'Phát';
         btnPlay.classList.remove('is-on');
         return;
       }
@@ -577,7 +578,7 @@ function renderPrepEvents(
   const traits = troopTraitEntries([heroApi.myTeam, heroApi.enemyTeam]);
 
   if (bonuses.length === 0 && traits.length === 0) {
-    appendPhaseLine(container, 'dim', '无部队加成');
+    appendPhaseLine(container, 'dim', 'Không có thưởng đội');
   } else {
     for (const cat of ['faction', 'title', 'troop'] as const) {
       const lines = bonuses.filter((e) => e.category === cat);
@@ -680,34 +681,34 @@ function renderEvents(
           // 只保留主干：当前生效几率（含士气修正）；括号内的计算过程与判定字样不输出
           const who =
             ev.targetId && ev.targetId !== ev.unitId
-              ? `【${nm(ev.targetId)}】来自【${nm(ev.unitId)}】的`
+              ? `${nm(ev.targetId)} nhận hiệu ứng từ ${nm(ev.unitId)}:`
               : `【${nm(ev.unitId)}】`;
-          add(ev.success ? 'good' : 'dim', `${who}【${ev.skillName}】当前生效几率为${ev.rate}%`);
+          add(ev.success ? 'good' : 'dim', `${who} «${skillNameVi(ev.skillName)}» có tỷ lệ hiệu lực ${ev.rate}%`);
         } else {
           const s = SKILL_REGISTRY[ev.skillId];
           const tr = s && (s.type === 'active' || s.type === 'pursuit') ? s.triggerRate : undefined;
           const trNum = tr == null ? undefined : Array.isArray(tr) ? tr[0] : tr;
-          const base = trNum != null ? `（基础发动率 ${Math.round(trNum * 100)}%）` : '';
+          const base = trNum != null ? `（Tỷ lệ kích hoạt gốc ${Math.round(trNum * 100)}%）` : '';
           add(ev.success ? 'good' : 'dim',
-            `战法「${ev.skillName}」判定：${ev.success ? '发动' : '未发动'} <span class="sub">${base}</span>`);
+            `Xét chiến pháp «${skillNameVi(ev.skillName)}»: ${ev.success ? 'Kích hoạt' : 'Không kích hoạt'} <span class="sub">${base}</span>`);
         }
         break;
       }
       case 'skill_target': {
         // 链式战法（连环计 / 河内世泽）标出这一步是哪个子战法在选目标
         const sub = ev.subSkill ? `〈${ev.subSkill}〉` : '';
-        add('dim', `　${sub}目标：${ev.targetIds.map(nm).join('、')}`);
+        add('dim', `　${sub}Mục tiêu: ${ev.targetIds.map(nm).join(', ')}`);
         break;
       }
       case 'skill_cast': {
         // 再次发动（未雨绸缪）：同一战法在同一行动里第二次出现，不标注会被读成「重复发动了两次」
         // 链式战法：显示「父战法·子战法」（河内世泽·火辎），否则子战法在战报里看不出是谁放出来的
-        const name = ev.subSkill ? `${ev.skillName}·${ev.subSkill}` : ev.skillName;
+        const name = ev.subSkill ? `${skillNameVi(ev.skillName)} · ${skillNameVi(ev.subSkill)}` : skillNameVi(ev.skillName);
         add(
           'status',
           ev.recastBy
-            ? `【${nm(ev.unitId)}】发动【${name}】！（${ev.recastBy}：再次发动，效果 ${Math.round((ev.recastRate ?? 1) * 100)}%）`
-            : `【${nm(ev.unitId)}】发动【${name}】！`
+            ? `${nm(ev.unitId)} kích hoạt «${name}».（${ev.recastBy}：Kích hoạt lại, hiệu lực ${Math.round((ev.recastRate ?? 1) * 100)}%）`
+            : `${nm(ev.unitId)} kích hoạt «${name}».`
         );
         break;
       }
@@ -719,24 +720,24 @@ function renderEvents(
           const cls = ev.damageType === 'physical' ? 'dmg-phy' : 'dmg-stg';
           const rateText = ev.damageRate === undefined
             ? ''
-            : `<span class="dmg-rate">（伤害率 ${ev.damageRate.toFixed(1)}%）</span>`;
+            : `<span class="dmg-rate">(Tỷ lệ sát thương ${ev.damageRate.toFixed(1)}%）</span>`;
           add(cls,
-            `【${nm(ev.sourceId)}】【${ev.skillName}】的效果使【${nm(ev.targetId)}】损失了<b>${ev.damage.toLocaleString()}</b>兵力${afterSuffix(ev.afterTroops)}` + rateText);
+            `${nm(ev.sourceId)} dùng «${skillNameVi(ev.skillName)}», khiến ${nm(ev.targetId)} mất <b>${ev.damage.toLocaleString()}</b> quân${afterSuffix(ev.afterTroops)}.` + rateText);
           break;
         }
         appendDamageModifierLine(group, ev.modifiers, popupApi);
         const cls = ev.damageType === 'physical' ? 'dmg-phy' : 'dmg-stg';
-        const typeName = ev.damageType === 'physical' ? '攻击' : '谋略';
+        const typeName = ev.damageType === 'physical' ? 'Công kích' : 'Mưu công';
         // 伤害率（谋略伤害才有：策略伤害无系统随机，伤害率与伤害一一对应，可核对浮动是否生效）
         const rateText = ev.damageRate === undefined
           ? ''
-          : `<span class="dmg-rate">（伤害率 ${ev.damageRate.toFixed(1)}%` +
+          : `<span class="dmg-rate">(Tỷ lệ sát thương ${ev.damageRate.toFixed(1)}%` +
             (ev.rateFlux
-              ? `，浮动 ${ev.rateFlux.low.toFixed(1)}%~${ev.rateFlux.high.toFixed(1)}% → ${ev.rateFlux.factor.toFixed(1)}%`
+              ? `, dao động ${ev.rateFlux.low.toFixed(1)}%~${ev.rateFlux.high.toFixed(1)}% → ${ev.rateFlux.factor.toFixed(1)}%`
               : '') +
             '）</span>';
         add(cls,
-          `${ev.subSkill ? `<span class="dmg-sub">〈${ev.subSkill}〉</span>` : ''}对「${nm(ev.targetId)}」造成<b> ${typeName}伤害 ${ev.damage.toLocaleString()} </b>${afterSuffix(ev.afterTroops)}` +
+          `${ev.subSkill ? `<span class="dmg-sub">〈${ev.subSkill}〉</span>` : ''}Gây <b>${ev.damage.toLocaleString()}</b> sát thương ${typeName.toLowerCase()} lên ${nm(ev.targetId)}${afterSuffix(ev.afterTroops)}` +
             rateText +
             (ev.ignoreStrategy
               ? `<span class="dmg-ignore">（${ev.ignoreStrategy.skillName}：无视目标 ${ev.ignoreStrategy.pct}% 谋略属性）</span>`
@@ -744,32 +745,32 @@ function renderEvents(
         break;
       }
       case 'stored_effect_expired': {
-        const kind = ev.damageType === 'strategy' ? '策略攻击伤害效果' : '攻击伤害效果';
-        add('dim', `【${nm(ev.unitId)}】的来自【${nm(ev.sourceId)}】【${ev.skillName}】的${kind}消失了`);
+        const kind = ev.damageType === 'strategy' ? 'sát thương mưu công' : 'sát thương công kích';
+        add('dim', `${nm(ev.unitId)} hết hiệu ứng ${kind} từ «${skillNameVi(ev.skillName)}» của ${nm(ev.sourceId)}.`);
         break;
       }
       case 'attack_hit': {
         appendDamageModifierLine(group, ev.modifiers, popupApi);
         add('dmg-phy',
-          `普攻命中「${nm(ev.targetId)}」（距离${ev.distance}）造成 <b>${ev.damage.toLocaleString()}</b>${afterSuffix(ev.afterTroops)}`);
+          `Đánh thường trúng ${nm(ev.targetId)} ở tầm ${ev.distance}, gây <b>${ev.damage.toLocaleString()}</b> sát thương${afterSuffix(ev.afterTroops)}`);
         break;
       }
       case 'no_attack_target':
-        add('dim', `　无法普攻：${ev.reason}`);
+        add('dim', `　Không thể đánh thường: ${ev.reason}`);
         break;
       case 'cover':
         // 援护代受（移花接木 / 疮痍累身）：仅普通攻击转移，战法伤害不转移
-        add('good', `援护：「${nm(ev.unitId)}」为「${nm(ev.targetId)}」抵挡普通攻击`);
+        add('good', `Hộ vệ: ${nm(ev.unitId)} đỡ đòn đánh thường cho ${nm(ev.targetId)}`);
         break;
       case 'heal':
-        add('heal', `「${nm(ev.targetId)}」恢复兵力 <b>${ev.amount.toLocaleString()}</b>（${ev.before.toLocaleString()} → ${ev.after.toLocaleString()}）`);
+        add('heal', `${nm(ev.targetId)} hồi <b>${ev.amount.toLocaleString()}</b>（${ev.before.toLocaleString()} → ${ev.after.toLocaleString()}）`);
         break;
       case 'share_damage': {
         // 伤害分摊（言出必克 / 雅虑适时）：unitId = 分摊者（自己扣兵），targetId = 被分摊的原受击者。
         // 引擎分摊时不另发 damage 事件 —— 只有这一条 → 不渲染就完全看不出「谁替谁挨了多少」。
         const shareSkill = SKILL_REGISTRY[ev.skillId];
         add('share',
-          `【${nm(ev.unitId)}】为【${nm(ev.targetId)}】分摊伤害 <b>${ev.amount.toLocaleString()}</b>${shareSkill ? `（${shareSkill.name}）` : ''}${afterSuffix(ev.afterTroops)}`);
+          `${nm(ev.unitId)} chịu thay ${nm(ev.targetId)} <b>${ev.amount.toLocaleString()}</b>${shareSkill ? ` (${skillNameVi(shareSkill.name)})` : ''}${afterSuffix(ev.afterTroops)}`);
         break;
       }
       case 'status_inflicted':
@@ -779,7 +780,7 @@ function renderEvents(
             add('status', line.replace(/(提高了|降低了)(.+)$/, '$1<b>$2</b>'));
           }
         } else {
-          add('status', `${nm(ev.unitId)} 获得：${ev.detail}`);
+          add('status', `${nm(ev.unitId)} nhận: ${ev.detail}`);
         }
         break;
       case 'status_conflict':
@@ -803,19 +804,19 @@ function renderEvents(
           'dim',
           ev.statusType === 'control_spread'
             ? `　${nm(ev.unitId)} 的控制扩散已用掉（本次控制额外命中 1 个目标）`
-            : `　${nm(ev.unitId)} 的${statusName(ev.statusType)}状态解除`
+            : `　${nm(ev.unitId)} hết hiệu ứng ${statusName(ev.statusType)}`
         );
         break;
       case 'evasion_blocked':
-        add('good', `规避：「${nm(ev.unitId)}」免疫伤害（剩余 ${ev.remainingStacks} 层）`);
+        add('good', `Né tránh: ${nm(ev.unitId)} miễn sát thương (còn ${ev.remainingStacks} tầng)`);
         break;
       case 'insight_blocked':
-        add('good', `洞察：「${nm(ev.unitId)}」免疫了${statusName(ev.statusType)}`);
+        add('good', `Động sát: ${nm(ev.unitId)} miễn nhiễm với ${statusName(ev.statusType)}`);
         break;
       case 'command_immune_blocked': {
         // 免疫指挥（象兵野性 / 藤甲突击）：状态类带 statusType；伤害 / DoT / 溅射类不带，统一说「指挥战法效果」
         const s = SKILL_REGISTRY[ev.skillId];
-        add('good', `【${nm(ev.unitId)}】免疫了${ev.statusType ? statusName(ev.statusType) : '指挥战法'}效果${s ? `（${s.name}）` : ''}`);
+        add('good', `【${nm(ev.unitId)}】免疫了${ev.statusType ? statusName(ev.statusType) : 'Chiến pháp chỉ huy'}效果${s ? `（${s.name}）` : ''}`);
         break;
       }
       case 'cowardice_immune_blocked':
@@ -838,44 +839,44 @@ function renderEvents(
         add('status', `【${nm(ev.unitId)}】【${ev.skillName}】玉玺结转：上一回合承担 ${ev.carried.toLocaleString()}，按 ${Math.round(ev.ratio * 100)}% 使其损失 ${ev.damage.toLocaleString()} 兵力（剩余 ${ev.afterTroops.toLocaleString()}）`);
         break;
       case 'siege_blocked':
-        add('conflict', `✘ 「${nm(ev.unitId)}」受围困影响，无法回复兵力`);
+        add('conflict', `✘ ${nm(ev.unitId)} bị Vây khốn nên không thể hồi quân`);
         break;
       case 'dot_tick': {
         // DoT（燃烧/恐慌/妖术/动摇/诅咒/引燃）：增减伤归因在挂上时冻结（modifiers 恒存在），
         // 归属施法者（casterId）而非受击者
         appendDamageModifierLine(group, ev.modifiers, popupApi);
-        add('dmg-stg', `「${nm(ev.targetId)}」受到${dotName(ev.dotType)}伤害 <b>${ev.damage.toLocaleString()}</b>${afterSuffix(ev.afterTroops)}`);
+        add('dmg-stg', `${nm(ev.targetId)} chịu sát thương ${dotName(ev.dotType)} <b>${ev.damage.toLocaleString()}</b>${afterSuffix(ev.afterTroops)}`);
         break;
       }
       case 'split_damage': {
         appendDamageModifierLine(group, ev.modifiers, popupApi);
         // 标注来源战法（三军齐出 / 长兵方阵…）：分兵伤害计入该战法统计
         const splitSrc = ev.skillId ? SKILL_REGISTRY[ev.skillId]?.name : undefined;
-        add('dmg-phy', `分兵溅射「${nm(ev.targetId)}」造成 <b>${ev.damage.toLocaleString()}</b>${afterSuffix(ev.afterTroops)}${splitSrc ? `（${splitSrc}）` : ''}`);
+        add('dmg-phy', `Phân binh gây sát thương lan lên ${nm(ev.targetId)}: <b>${ev.damage.toLocaleString()}</b>${afterSuffix(ev.afterTroops)}${splitSrc ? `（${splitSrc}）` : ''}`);
         break;
       }
       case 'prepare_start':
         add(
           'status',
           ev.skippedTurns
-            ? `${nm(ev.unitId)} 开始准备「${ev.skillName}」（跳过 ${ev.skippedTurns} 回合准备，仍需 ${ev.remaining ?? 1} 回合）`
-            : `${nm(ev.unitId)} 开始准备「${ev.skillName}」`
+            ? `${nm(ev.unitId)} chuẩn bị «${skillNameVi(ev.skillName)}» (bỏ qua ${ev.skippedTurns} lượt chuẩn bị, còn ${ev.remaining ?? 1} lượt)`
+            : `${nm(ev.unitId)} bắt đầu chuẩn bị «${skillNameVi(ev.skillName)}»`
         );
         break;
       case 'prepare_skip':
         add(
           'good',
           ev.turns
-            ? `${nm(ev.unitId)} 跳过 ${ev.turns} 回合准备，直接发动「${ev.skillName}」`
-            : `${nm(ev.unitId)} 跳过准备，直接发动「${ev.skillName}」`
+            ? `${nm(ev.unitId)} bỏ qua ${ev.turns} lượt chuẩn bị và kích hoạt ngay «${skillNameVi(ev.skillName)}»`
+            : `${nm(ev.unitId)} bỏ qua chuẩn bị và kích hoạt ngay «${skillNameVi(ev.skillName)}»`
         );
         break;
       case 'prepare_end':
         // 只标「准备完成」：紧接着的 skill_cast 才是「发动」那一次，避免同一回合两行「发动」被读成两次发动
-        add('status', `${nm(ev.unitId)} 准备完成「${ev.skillName}」`);
+        add('status', `${nm(ev.unitId)} chuẩn bị xong «${skillNameVi(ev.skillName)}»`);
         break;
       case 'unit_dead':
-        add('dead', `${nm(ev.unitId)} 阵亡`);
+        add('dead', `${nm(ev.unitId)} tử trận`);
         break;
       case 'unit_act_end':
       case 'prep_phase':
@@ -899,7 +900,7 @@ function isAttrReportDetail(detail: string): boolean {
 
 /** 动兵力行统一后缀：结算后剩余兵力（引擎在事件里带 afterTroops；缺省不显示） */
 function afterSuffix(after?: number): string {
-  return after === undefined ? '' : `（剩余 ${after.toLocaleString()}）`;
+  return after === undefined ? '' : ` (còn ${after.toLocaleString()} quân)`;
 }
 
 function appendEv(group: HTMLElement | null, cls: string, html: string): void {
@@ -987,7 +988,7 @@ function buildModPopup(mods: DamageModifiers, nm: (id: string) => string): HTMLE
   pop.className = 'dmg-popup';
   const title = document.createElement('div');
   title.className = 'dmg-pop-title';
-  title.textContent = '增减伤统计';
+  title.textContent = 'Tăng giảm sát thương';
   pop.appendChild(title);
   pop.appendChild(buildModSection(`伤害提升合计：${boostTotalPct(mods)}%`, boostSources(mods), '提升', nm));
   // 降低合计按账面全量显示：减伤本身可以过 100%（用户 2026-10-21 口径），
@@ -1044,8 +1045,8 @@ function buildModSection(
     // 一律显示「伤害大幅降低」不显示数值——文案本来就是「大幅度降低」，账面 1000% 只是哨兵；
     // 普通减伤可以过 100%（用户 2026-10-21 口径），照实显示数字
     item.textContent = pct >= HUGE_MODIFIER_RATE * 100
-      ? `【${nm(s.unitId)}】【${s.skillName}】${kind}大幅降低`
-      : `【${nm(s.unitId)}】【${s.skillName}】${kind}${label} ${pct}%`;
+      ? `【${nm(s.unitId)}】【${skillNameVi(s.skillName)}】${kind}大幅降低`
+      : `【${nm(s.unitId)}】【${skillNameVi(s.skillName)}】${kind}${label} ${pct}%`;
     sec.appendChild(item);
   }
   return sec;
@@ -1055,10 +1056,10 @@ function statusName(t: string): string {
   const m: Record<string, string> = {
     confusion: '混乱', rampage: '暴走', cowardice: '怯战', hesitation: '犹豫', evasion: '规避',
     evade_chance: '概率规避',
-    combo: '连击', attack_buff: '攻击增益', defense_buff: '防御增益', strategy_buff: '谋略增益',
-    speed_buff: '速度增益', damage_reduce: '减伤', damage_boost: '增伤', trigger_boost: '发动率提升',
-    heal_boost: '恢复提升',
-    morale_boost: '士气提高', ignore_def: '无视防御', range_buff: '攻击距离',
+    combo: 'Liên kích', attack_buff: 'Tăng Công', defense_buff: 'Tăng Thủ', strategy_buff: 'Tăng Mưu',
+    speed_buff: 'Tăng Tốc', damage_reduce: 'Giảm sát thương', damage_boost: 'Tăng sát thương', trigger_boost: 'Tăng tỷ lệ kích hoạt',
+    heal_boost: 'Tăng hồi quân',
+    morale_boost: 'Tăng sĩ khí', ignore_def: 'Bỏ qua Thủ', range_buff: 'Tăng tầm đánh',
     insight: '洞察', siege: '围困', sorcery: '妖术', burning: '燃烧', panic: '恐慌', unrest: '动摇',
     split: '分兵', jump_prep: '跳过准备', taunt: '挑衅', cover: '援護',
     first_aid: '持续型急救', rest: '休整',

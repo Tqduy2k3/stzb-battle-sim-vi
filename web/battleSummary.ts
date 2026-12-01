@@ -17,6 +17,7 @@ import {
 import { avatarSrc, portraitSrc, getHeroById, heroIdOf, rednessStars, skillGrade, TROOP_CHAR, factionIconSrc, cardFrameSrc } from './heroes';
 import { RESULT_GLYPH } from './resultGlyph';
 import { currentSkin } from './skins';
+import { heroNameVi, skillNameVi } from './vi';
 
 /** 统计视图用的占位单位（只取 general / side，兵力与状态不参与汇总） */
 function unitsFromReport(report: BattleReport): UnitState[] {
@@ -119,21 +120,21 @@ function heroCard(g: General, troops: number, wounded: number, deadTroops: numbe
         <div class="frame" style="background-image:url('${cardFrameSrc()}')"></div>
         <div class="plate">
           ${facIcon ? `<img class="fac" data-faction="${faction}" alt="${faction}" src="${facIcon}" />` : ''}
-          <div class="sh-name">${g.name}</div>
+          <div class="sh-name">${heroNameVi(g.name)}</div>
           <div class="sh-stars" title="红度 ${r}/5">${rednessStars(r)}</div>
           <div class="card-bar">
             <span class="lv"><i>Lv.</i>${lv}</span>
-            <span class="troop" title="兵种">${TROOP_CHAR[g.troopType] ?? '?'}</span>
+            <span class="troop" title="Binh chủng">${TROOP_CHAR[g.troopType] ?? '?'}</span>
           </div>
         </div>
       </div>
       <div class="sh-meta">${g.position}</div>
       ${troopBar(troops, wounded, deadTroops, g.maxTroops, color === 'red' ? 'bar-red' : 'bar-blue')}
       <div class="sh-troops ${color === 'red' ? 'tb-red' : 'tb-blue'}">
-        <span class="sh-troop sh-troop-main" title="兵力">${troops.toLocaleString()}</span>
+        <span class="sh-troop sh-troop-main" title="Quân số">${troops.toLocaleString()}</span>
         <!-- 伤兵块恒显示（含 0）：官方战报里兵力为 0 的阵亡卡也照样显示伤兵数（样本 0 | 2,739），且双块恒定显示可避免数字出现/消失带来的布局跳动。 -->
-        <span class="sh-troop sh-troop-wounded" title="伤兵">${wounded.toLocaleString()}</span>
-        ${dead ? '<span class="sh-troop-dead">· 阵亡</span>' : ''}
+        <span class="sh-troop sh-troop-wounded" title="Thương binh">${wounded.toLocaleString()}</span>
+        ${dead ? '<span class="sh-troop-dead">· Tử trận</span>' : ''}
       </div>
     </div>`;
 }
@@ -141,8 +142,8 @@ function heroCard(g: General, troops: number, wounded: number, deadTroops: numbe
 /** 简略战报视图 */
 export function createBattleSummary(report: BattleReport, opts: SummaryOpts = {}): HTMLElement {
   const myLeft = opts.myLeft === true;
-  const myLabel = opts.myLabel ?? '红方（我方）';
-  const enemyLabel = opts.enemyLabel ?? '蓝方（敌方）';
+  const myLabel = opts.myLabel ?? 'Đội đỏ (phe ta)';
+  const enemyLabel = opts.enemyLabel ?? 'Đội xanh (phe địch)';
   const root = document.createElement('div');
   root.className = 'battle-summary';
 
@@ -177,13 +178,13 @@ export function createBattleSummary(report: BattleReport, opts: SummaryOpts = {}
       <div class="sum-side">
         <div class="ss-title">${myLeft ? myLabel : enemyLabel}</div>
         ${troopBar(myLeft ? myLeft2 : enLeft, myLeft ? myWounded : enWounded, myLeft ? myDead : enDead, myLeft ? myInitial : enInitial, leftBarCls)}
-        <div class="ss-nums">剩余 <b>${(myLeft ? myLeft2 : enLeft).toLocaleString()}</b> / ${(myLeft ? myInitial : enInitial).toLocaleString()}</div>
+        <div class="ss-nums">Còn <b>${(myLeft ? myLeft2 : enLeft).toLocaleString()}</b> / ${(myLeft ? myInitial : enInitial).toLocaleString()}</div>
       </div>
       ${resultStamp(report.result, opts)}
       <div class="sum-side">
         <div class="ss-title">${myLeft ? enemyLabel : myLabel}</div>
         ${troopBar(myLeft ? enLeft : myLeft2, myLeft ? enWounded : myWounded, myLeft ? enDead : myDead, myLeft ? enInitial : myInitial, rightBarCls)}
-        <div class="ss-nums">剩余 <b>${(myLeft ? enLeft : myLeft2).toLocaleString()}</b> / ${(myLeft ? enInitial : myInitial).toLocaleString()}</div>
+        <div class="ss-nums">Còn <b>${(myLeft ? enLeft : myLeft2).toLocaleString()}</b> / ${(myLeft ? enInitial : myInitial).toLocaleString()}</div>
       </div>
     </div>
     <div class="sum-roster">
@@ -192,7 +193,7 @@ export function createBattleSummary(report: BattleReport, opts: SummaryOpts = {}
       </div>
       <div class="vs-badge">
         <span>VS</span>
-        <span class="sum-rounds">共 ${report.rounds} 回合<br>种子 ${report.seed}</span>
+        <span class="sum-rounds">${report.rounds} lượt<br>Mã ngẫu nhiên ${report.seed}</span>
       </div>
       <div class="sum-red">
         ${rightOrder.map((g, i) => (g ? heroCard(g, rightTroops[i] ?? 0, rightWounded[i] ?? 0, rightDead[i] ?? 0, rightColor) : '')).join('')}
@@ -209,14 +210,14 @@ function columnOrder(g: General): Array<{ label: string; skillId: string | null 
   const hero = getHeroById(heroIdOf(g));
   const mainId = hero?.mainSkillId && SKILL_REGISTRY[hero.mainSkillId] ? hero.mainSkillId : null;
   const cols: Array<{ label: string; skillId: string | null }> = [
-    { label: hero?.mainSkillName || '未实现', skillId: mainId },
+    { label: hero?.mainSkillName ? skillNameVi(hero.mainSkillName) : 'Chưa mô phỏng', skillId: mainId },
   ];
   const extra = [...g.activeSkillIds, ...g.passiveSkillIds, ...g.commandSkillIds, ...g.pursuitSkillIds].filter(
     (id) => id !== mainId
   );
   for (let i = 0; i < 2; i++) {
     const sid = extra[i] ?? null;
-    cols.push({ label: sid ? SKILL_REGISTRY[sid]?.name ?? '' : '—', skillId: sid });
+    cols.push({ label: sid ? skillNameVi(SKILL_REGISTRY[sid]?.name ?? '') : '—', skillId: sid });
   }
   return cols;
 }
@@ -231,7 +232,7 @@ function heroMini(g: General): string {
   const stars = Array.from({ length: 5 }, (_, i) => `<i${i < r ? ' class="on"' : ''}></i>`).join('');
   return `<div class="hcard" data-name="${g.name}">
     <img src="${avatarSrc(heroIdOf(g))}" alt="${g.name}" draggable="false" onerror="this.style.display='none'" />
-    <span class="hn">${g.name}</span>
+    <span class="hn">${heroNameVi(g.name)}</span>
     <span class="lv">Lv.${lv}</span>
     <span class="stars" aria-label="红度 ${r}">${stars}</span>
   </div>`;
@@ -262,7 +263,7 @@ function skillCellHtml(
 ): string {
   const badge = grade ? `<i class="grade ${grade.toLowerCase()}">${grade}</i>` : '';
   const healHtml = heal > 0
-    ? ` <span class="heal">恢复 ${heal.toLocaleString()}</span>`
+    ? ` <span class="heal">Hồi ${heal.toLocaleString()}</span>`
     : '';
   const dmg = `杀伤 ${damage.toLocaleString()}`;
   // 「通过此战法造成伤害的如果不是携带者」→ 数字可点击，点击后弹出武将明细
@@ -271,7 +272,7 @@ function skillCellHtml(
     : dmg;
   const sid = skillId ? ` data-skill-id="${skillId}"` : '';
   return `<div class="sk"${sid}>
-    <div class="sk-h">${badge}<span class="sk-n">${name}</span><span class="sk-c">次数 ${count}</span></div>
+    <div class="sk-h">${badge}<span class="sk-n">${name}</span><span class="sk-c">${count} lần</span></div>
     <div class="sk-d">${dmgHtml}${healHtml}</div>
   </div>`;
 }
@@ -303,7 +304,7 @@ function skillRowHtml(g: General, stats: UnitDetailedStats | undefined): string 
     }
     const s = stats?.skills.find((x) => x.skillId === c.skillId);
     return skillCellHtml(
-      SKILL_REGISTRY[c.skillId]?.name ?? c.label,
+      skillNameVi(SKILL_REGISTRY[c.skillId]?.name ?? c.label),
       s?.castCount ?? 0,
       s?.damage ?? 0,
       s?.healAmount ?? 0,
@@ -343,7 +344,7 @@ function buildKillerPopup(killers: SkillKiller[], nm: (id: string) => string): H
   pop.className = 'dmg-popup sk-kill-popup';
   const title = document.createElement('div');
   title.className = 'dmg-pop-title';
-  title.textContent = '通过该战法造成杀伤的武将';
+  title.textContent = 'Tướng gây sát thương bằng chiến pháp này';
   pop.appendChild(title);
   for (const k of killers) {
     const item = document.createElement('div');
@@ -510,8 +511,8 @@ export function createStatsView(report: BattleReport): HTMLElement {
   root.innerHTML = `
     <div class="st-page">
       <aside class="st-rail">
-        <button type="button" data-stats="hero">武将统计</button>
-        <button type="button" data-stats="skill" class="is-on">战法统计</button>
+        <button type="button" data-stats="hero">Theo tướng</button>
+        <button type="button" data-stats="skill" class="is-on">Theo chiến pháp</button>
       </aside>
       <div class="st-main scroll-quiet"></div>
     </div>`;

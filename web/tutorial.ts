@@ -19,43 +19,43 @@ export interface TutorialStep {
 export const TUTORIAL_STEPS: TutorialStep[] = [
   {
     img: 'step1.jpg',
-    title: '① 配将：筛选 · 拖拽 · 拼音搜索',
-    desc: '中间武将池可按势力 / 兵种筛选，也可直接输入中文名或拼音快速定位（lb → 吕布、刘备；lvbu → 吕布）。把武将卡拖到红 / 蓝队的大营 / 中军 / 前锋槽位即可上阵，也可以点槽位选将。',
+    title: 'Xếp đội và tìm tướng',
+    desc: 'Lọc tướng theo phe hoặc binh chủng, hoặc tìm theo tên Việt, tên gốc hay pinyin. Kéo thẻ tướng vào ô Đại doanh, Trung quân hoặc Tiền phong của đội đỏ hoặc đội xanh. Bạn cũng có thể nhấn ô trống để chọn tướng.',
   },
   {
     img: 'step2.jpg',
-    title: '② 点武将 → 详情：配战法 · 配属性',
-    desc: '点任意武将卡进详情页，三个板块：详情（装配主战法与可学习战法、看四维与成长）、配点（把自由属性点分到攻击 / 防御 / 谋略 / 速度）、兵种（骑 / 步 / 弓切换）。',
+    title: 'Xem chi tiết và chỉnh tướng',
+    desc: 'Nhấn thẻ tướng để xem chỉ số và tốc độ tăng trưởng, trang bị chiến pháp, phân điểm Công, Mưu, Thủ, Tốc hoặc đổi binh chủng nếu tướng hỗ trợ.',
   },
   {
     img: 'step3.jpg',
-    title: '③ 战法背包：按品级与类别找战法',
-    desc: '顶栏「战法」打开背包：按品级（S / A / B / C）与类别（被动 / 指挥 / 主动 / 追击）筛选，也可搜战法名；右下角显示可装配战法总数。',
+    title: 'Tìm chiến pháp theo hạng và loại',
+    desc: 'Mở Kho chiến pháp từ thanh menu. Tìm theo tên hoặc lọc theo hạng S, A, B, C và loại Bị động, Chỉ huy, Chủ động, Truy kích. Số chiến pháp có thể trang bị nằm ở cuối danh sách.',
   },
   {
     img: 'step4.jpg',
-    title: '④ 伤害测试实验室：配队伍 + 打桩',
-    desc: '顶栏「伤害测试」进入实验室：左边是我方测试队伍（纯立绘，拖拽或点选配将），右边「木桩侍卫」可自由设定兵种与攻 / 防 / 谋 / 速 / 兵力 —— 造任意极端的靶子来验数值。',
+    title: 'Thử sát thương với mục tiêu luyện tập',
+    desc: 'Mở Thử sát thương. Xếp đội thử nghiệm ở bên trái. Bên phải, chỉnh binh chủng, Công, Mưu, Thủ, Tốc và quân số của mục tiêu để kiểm tra sát thương.',
   },
   {
     img: 'step5.jpg',
-    title: '⑤ 打桩结果：伤害占比饼图',
-    desc: '点「模拟十次 / 五十次」出结果（十次快、五十次样本更稳）。伤害分析页每位武将一张卡：饼图是他的普攻 / 主战法 / 携带战法一 / 携带战法二 伤害占比，下方是总伤害、单场最高 / 最低、标准差、变异系数、中位数、场均承伤与场均治疗。',
+    title: 'Đọc kết quả thử sát thương',
+    desc: 'Chọn mô phỏng 10 hoặc 50 trận. Biểu đồ của mỗi tướng cho biết tỷ trọng sát thương từ đòn đánh thường, chiến pháp chính và từng chiến pháp trang bị. Bên dưới là tổng sát thương, cao nhất, thấp nhất, độ lệch chuẩn, hệ số biến thiên, trung vị, sát thương nhận và hồi quân trung bình mỗi trận.',
   },
   {
     img: 'step6.jpg',
-    title: '⑥ 统计：战法统计（次数 ｜ 杀伤）',
-    desc: '战报底部「统计」页 —— 战法统计逐将列出普攻与每个装配战法的发动次数与杀伤，能看出谁在出力、哪个战法在划水。',
+    title: 'Thống kê theo chiến pháp',
+    desc: 'Mở Thống kê ở cuối chiến báo. Mục Theo chiến pháp cho biết số lần đánh thường hoặc kích hoạt từng chiến pháp của mỗi tướng, cùng sát thương tương ứng.',
   },
   {
     img: 'step6b.jpg',
-    title: '⑥ 统计：武将统计（伤害 / 恢复 / 控制占比）',
-    desc: '同一页切到武将统计：每位武将的伤害占比、恢复占比、控制占比条形图，一眼看出输出核心与辅助。',
+    title: 'Thống kê theo tướng',
+    desc: 'Chọn Theo tướng để xem biểu đồ tỷ trọng sát thương, hồi quân và khống chế của từng tướng.',
   },
   {
     img: 'step7.jpg',
-    title: '⑦ 详细战报：逐回合明细',
-    desc: '「详情」页按回合展开：谁发动了什么战法、目标是谁、打出多少伤害。带「共计提升 / 降低 x%」的行可以点开，查看增减伤的来源明细（哪个战法贡献了多少）。',
+    title: 'Xem chiến báo theo lượt',
+    desc: 'Mở mục Chi tiết để xem ai đã kích hoạt chiến pháp nào, mục tiêu là ai và chịu bao nhiêu sát thương. Nhấn vào tỷ lệ tăng hoặc giảm sát thương để xem từng nguồn đóng góp.',
   },
 ];
 
@@ -66,14 +66,14 @@ export function openTutorialPanel(): void {
   const modal = document.createElement('div');
   modal.className = 'modal page-modal tutorial-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3>引擎使用指南</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3>Hướng dẫn mô phỏng</h3><span class="m-close">×</span></div>
     <div class="m-body tut-body">
       <ol class="tut-steps">
         ${TUTORIAL_STEPS.map(
           (s, i) => `
         <li class="tut-step">
           <div class="tut-cap"><b>${s.title}</b><span>${s.desc}</span></div>
-          <img class="tut-img" src="${asset(`/tutorial/${s.img}`)}" alt="教程 ${i + 1}：${s.title}" loading="lazy" />
+          <img class="tut-img" src="${asset(`/tutorial/${s.img}`)}" alt="Hình hướng dẫn ${i + 1}: ${s.title}" loading="lazy" />
         </li>`,
         ).join('')}
       </ol>

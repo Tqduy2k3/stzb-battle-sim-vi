@@ -21,6 +21,7 @@ import {
   type PlaybackUnit,
 } from './beats';
 import { unitAssets, type UnitAssets } from './units';
+import { skillNameVi } from '../vi';
 import './playback.css';
 
 /* ────────────────────────── 常量 ────────────────────────── */
@@ -487,7 +488,7 @@ function renderHead(s: Session, shot: PlaybackShot): void {
   const say = s.root.querySelector('[data-role="say"]');
   const ctx = s.root.querySelector('[data-role="ctx"]');
   if (badge) badge.textContent = shotBadge(shot);
-  if (name) name.textContent = shotTitle(shot);
+  if (name) name.textContent = skillNameVi(shotTitle(shot));
   if (say) {
     const actor = s.units.find((u) => u.id === shot.actor);
     const targets = Array.from(new Set(shot.hits.map((h) => h.to).concat(shot.heals.map((h) => h.to)).concat(shot.statuses.map((h) => h.to))));
@@ -766,7 +767,7 @@ function floaters(s: Session, shot: PlaybackShot): void {
       return true;
     })
     .forEach((h, i) => {
-      push(h.to, `<b>【${h.skill ?? shotTitle(shot)}】</b><em>恢复 +${fmt(h.amount)}</em>`, 'heal', 140 + i * 120);
+      push(h.to, `<b>【${skillNameVi(h.skill ?? shotTitle(shot))}】</b><em>Hồi quân +${fmt(h.amount)}</em>`, 'heal', 140 + i * 120);
     });
 
   // 只有「看得见」的状态才上浮：控制 / 规避 / 连击 / 分兵 / 急救 / DoT。
@@ -779,7 +780,7 @@ function floaters(s: Session, shot: PlaybackShot): void {
   const many = notable.length > 1;
   notable.forEach((st, i) => {
     const lb = statusLabel(st.st, st.detail);
-    const body = many ? lb.t : `<b>【${st.skill ?? shotTitle(shot)}】</b>${lb.t}`;
+    const body = many ? lb.t : `<b>【${skillNameVi(st.skill ?? shotTitle(shot))}】</b>${lb.t}`;
     const cls = lb.c === 'heal' ? 'heal' : lb.c === 'debuff' ? 'debuff' : lb.c === 'state' ? 'state' : 'buff';
     push(st.to, body, cls, 240 + i * 120);
   });

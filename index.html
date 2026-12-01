@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="vi">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -7,8 +7,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="战斗模拟器" />
-    <title>战斗模拟器</title>
+    <meta name="apple-mobile-web-app-title" content="Mô phỏng trận đấu" />
+    <title>Mô phỏng trận đấu</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
@@ -161,12 +161,12 @@
       <div class="boot-bg"></div>
       <div class="boot-veil"></div>
       <div class="boot-stage">
-        <p class="boot-tip"><span>正在加载武将画像</span><b id="boot-count"></b></p>
+        <p class="boot-tip"><span>Đang tải ảnh tướng</span><b id="boot-count"></b></p>
         <div class="boot-track"><i id="boot-fill"></i><span class="boot-seal" id="boot-seal">率</span></div>
       </div>
       <div class="boot-foot">
-        <span>首次加载会把画像存进缓存，之后开页秒进</span>
-        <button type="button" id="boot-skip">跳过 ›</button>
+        <span>Ảnh tướng được lưu để mở nhanh hơn vào lần sau</span>
+        <button type="button" id="boot-skip">Bỏ qua ›</button>
       </div>
     </div>
     <div id="app"></div>
@@ -177,7 +177,7 @@
         var s = document.getElementById('boot-splash');
         if (!s || s.dataset.ready === '1') return;
         var t = s.querySelector('.boot-tip span');
-        if (t) t.textContent = '加载较慢，请检查网络后刷新页面';
+        if (t) t.textContent = 'Tải chậm. Hãy kiểm tra kết nối rồi tải lại trang.';
       }, 12000);
     </script>
   </body>

@@ -49,6 +49,8 @@ import {
   type ChenshouLoadout,
 } from '../src/data/chenshouFeatures';
 import { showNotice } from './notice';
+import { bindBrowserTranslation } from './browserTranslation';
+import { heroNameVi, searchKeyVi, skillDescriptionVi, skillNameVi, skillTargetVi, skillTypesVi, statNamesVi } from './vi';
 import { createBattleView } from './battleView';
 import { createBattleSummary, createStatsView } from './battleSummary';
 import { asset } from './assets';
@@ -218,7 +220,7 @@ function isSlotDragEvent(e: DragEvent): boolean {
 const RED_SLOTS: Array<[string, string]> = [['大营', 'red-大营'], ['中军', 'red-中军'], ['前锋', 'red-前锋']];
 const BLUE_SLOTS: Array<[string, string]> = [['大营', 'blue-大营'], ['中军', 'blue-中军'], ['前锋', 'blue-前锋']];
 
-const TYPE_NAME: Record<string, string> = { cavalry: '骑兵', infantry: '步兵', archer: '弓兵' };
+const TYPE_NAME: Record<string, string> = { cavalry: 'Kỵ binh', infantry: 'Bộ binh', archer: 'Cung binh' };
 const FACTION_CLS: Record<string, string> = { 汉: 'fc-han', 魏: 'fc-wei', 蜀: 'fc-shu', 吴: 'fc-wu', 群: 'fc-qun', 晋: 'fc-jin' };
 
 /** 武将筛选：势力 + 兵种 多选 tag。跨类别（势力×兵种）取交集 AND，同类别多选取并集 OR */
@@ -247,8 +249,8 @@ function heroMatchesFilter(hero: HeroJson, sel: HeroFilter, q: string): boolean 
   if (
     q &&
     !(
-      hero.name.toLowerCase().includes(q) ||
-      hero.faction.toLowerCase().includes(q) ||
+      hero.name.toLowerCase().includes(q) || searchKeyVi(heroNameVi(hero.name)).includes(searchKeyVi(q)) ||
+      hero.faction.toLowerCase().includes(q) || searchKeyVi(heroFilterNames[hero.faction] ?? '').includes(searchKeyVi(q)) ||
       hero.tags.join(',').includes(q) ||
       pinyinHit(hero.id, q)
     )
@@ -266,20 +268,33 @@ function heroMatchesFilter(hero: HeroJson, sel: HeroFilter, q: string): boolean 
  */
 let heroFilterOpen = false;
 
+const heroFilterNames: Record<string, string> = {
+  汉: 'Hán', 魏: 'Ngụy', 蜀: 'Thục', 吴: 'Ngô', 群: 'Quần', 晋: 'Tấn',
+  骑: 'Kỵ', 步: 'Bộ', 弓: 'Cung',
+};
+
+const positionNames: Record<string, string> = {
+  大营: 'Đại doanh', 中军: 'Trung quân', 前锋: 'Tiền phong',
+};
+
+function positionName(position: string): string {
+  return positionNames[position] ?? position;
+}
+
 function heroFilterHtml(): string {
   const tag = (dim: 'faction' | 'type', v: string) =>
-    `<span class="filter-tag" data-dim="${dim}" data-v="${v}">${v}</span>`;
+    `<span class="filter-tag" data-dim="${dim}" data-v="${v}">${heroFilterNames[v] ?? v}</span>`;
   return `
     <div class="hero-filter${heroFilterOpen ? ' is-open' : ''}">
       <button class="hf-peek" type="button" aria-expanded="${heroFilterOpen ? 'true' : 'false'}">
-        <span class="hf-peek-text"></span><span class="hf-peek-btn">筛选 ▾</span>
+        <span class="hf-peek-text"></span><span class="hf-peek-btn">Bộ lọc ▾</span>
       </button>
       <div class="hf-body">
-        <span class="hf-label">势力</span>
+        <span class="hf-label">Phe</span>
         ${FACTION_TAGS.map((t) => tag('faction', t)).join('')}
-        <span class="hf-label">兵种</span>
+        <span class="hf-label">Binh chủng</span>
         ${TYPE_TAGS.map((t) => tag('type', t)).join('')}
-        <button class="btn ghost hf-reset" type="button">重置</button>
+        <button class="btn ghost hf-reset" type="button">Đặt lại</button>
       </div>
     </div>`;
 }
@@ -291,13 +306,13 @@ interface SkillFilter {
 }
 
 const SKILL_GRADE_TAGS: Array<[string, string]> = [
-  ['S', 'S'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['baijia', '百家'],
+  ['S', 'S'], ['A', 'A'], ['B', 'B'], ['C', 'C'], ['baijia', 'Bách Gia'],
 ];
 const SKILL_TYPE_TAGS: Array<[string, string]> = [
-  ['passive', '被动'],
-  ['command', '指挥'],
-  ['active', '主动'],
-  ['pursuit', '追击'],
+  ['passive', skillTypesVi.passive],
+  ['command', skillTypesVi.command],
+  ['active', skillTypesVi.active],
+  ['pursuit', skillTypesVi.pursuit],
 ];
 
 /** 品级 + 类别筛选栏 HTML（两行各单选） */
@@ -307,13 +322,13 @@ function skillFilterHtml(): string {
   return `
     <div class="skill-filter">
       <div class="filter-row" data-dim="grade">
-        <span class="hf-label">品级</span>
-        ${chip('grade', '', '全部', true)}
+        <span class="hf-label">Hạng</span>
+        ${chip('grade', '', 'Tất cả', true)}
         ${SKILL_GRADE_TAGS.map(([v, label]) => chip('grade', v, label, false)).join('')}
       </div>
       <div class="filter-row" data-dim="type">
-        <span class="hf-label">类别</span>
-        ${chip('type', '', '全部', true)}
+        <span class="hf-label">Loại</span>
+        ${chip('type', '', 'Tất cả', true)}
         ${SKILL_TYPE_TAGS.map(([id, name]) => chip('type', id, name, false)).join('')}
       </div>
     </div>`;
@@ -324,8 +339,11 @@ function skillMatchesFilter(id: string, s: Skill, sel: SkillFilter, q: string): 
   if (sel.grade && skillGrade(id) !== sel.grade) return false;
   if (sel.type && s.type !== sel.type) return false;
   const setName = BAIJIA_SKILL_META[id]?.setName ?? '';
-  if (q && !s.name.toLowerCase().includes(q) && !setName.toLowerCase().includes(q) && !id.includes(q)) return false;
-  return true;
+  return !q ||
+    s.name.toLowerCase().includes(q) ||
+    searchKeyVi(skillNameVi(s.name)).includes(searchKeyVi(q)) ||
+    setName.toLowerCase().includes(q) ||
+    id.includes(q);
 }
 
 /** 绑定品级/类别芯片：同维互斥，异维共存 */
@@ -354,8 +372,9 @@ function bindHeroFilter(host: HTMLElement, sel: HeroFilter, redraw: () => void, 
   const peekText = host.querySelector('.hf-peek-text') as HTMLElement | null;
   const refreshPeek = (): void => {
     if (!peekText) return;
-    const fmt = (set: Set<string>): string => (set.size === 0 ? '全部' : [...set].join('/'));
-    peekText.textContent = `势力 ${fmt(sel.faction)} · 兵种 ${fmt(sel.type)}`;
+    const fmt = (set: Set<string>): string =>
+      set.size === 0 ? 'Tất cả' : [...set].map((value) => heroFilterNames[value] ?? value).join('/');
+    peekText.textContent = `Phe ${fmt(sel.faction)} · Binh chủng ${fmt(sel.type)}`;
   };
   refreshPeek();
   const peek = host.querySelector('.hf-peek') as HTMLElement | null;
@@ -394,18 +413,18 @@ function bindHeroFilter(host: HTMLElement, sel: HeroFilter, redraw: () => void, 
  */
 export function skillMeta(s: Skill): string {
   const parts: string[] = [];
-  if (s.type === 'active' && s.prepare) parts.push(`${s.prepareTurns ?? 1}回合准备`);
-  parts.push(`距离${s.range}`);
+  if (s.type === 'active' && s.prepare) parts.push(`Chuẩn bị ${s.prepareTurns ?? 1} lượt`);
+  parts.push(`Tầm ${s.range}`);
   if (s.type === 'active' || s.type === 'pursuit') {
     const tr = Array.isArray(s.triggerRate) ? s.triggerRate[0] : s.triggerRate;
-    parts.push(`发动率${Math.round(tr * 100)}%`);
+    parts.push(`Tỷ lệ kích hoạt ${Math.round(tr * 100)}%`);
   }
   if (s.type === 'command') {
     const c = s as Extract<Skill, { type: 'command' }>;
-    if (c.phase === 'prep') parts.push('一类指挥');
-    else parts.push('二类指挥');
+    if (c.phase === 'prep') parts.push('Chỉ huy loại 1');
+    else parts.push('Chỉ huy loại 2');
   }
-  if (s.type === 'passive') parts.push('被动');
+  if (s.type === 'passive') parts.push(skillTypesVi.passive);
   return parts.join(' · ');
 }
 
@@ -448,7 +467,8 @@ export function mutualConflict(team: SlotState[], heroId: string): string | null
 
 /** 主战法显示名（未实装 / 无主战法时给可读占位）。**只用于卡片 title 悬浮提示，不画进卡面** */
 export function heroMainSkillName(hero: HeroJson): string {
-  return hero.mainSkillId ? (SKILL_REGISTRY[hero.mainSkillId]?.name ?? hero.mainSkillName) : hero.mainSkillName || '（无主战法）';
+  const name = (hero.mainSkillId ? SKILL_REGISTRY[hero.mainSkillId]?.name : undefined) || hero.mainSkillName;
+  return name ? skillNameVi(name) : 'Chưa có chiến pháp chính';
 }
 
 /** 武将卡内部内容（.art 画像 / .frame 卡框 / .plate 覆盖信息——由调用方包 .hero-card）。
@@ -461,18 +481,18 @@ function heroCardHtml(hero: HeroJson, level = 40, offlineNote?: string): string 
   const art = portraitSrc(hero.id) || '';
   const frame = cardFrameSrc();
   const sp = hero.tags.includes('sp');
-  const tag = offlineNote ? ' <span class="offline-tag">下架</span>' : '';
+  const tag = offlineNote ? ' <span class="offline-tag">Thử</span>' : '';
   return `
       <img class="art" src="${art}" alt="" draggable="false" loading="lazy" decoding="async" />
       <div class="frame" style="background-image:url('${frame}')"></div>
       <div class="plate">
         <img class="fac" data-faction="${hero.faction}" alt="${hero.faction}" src="${factionIconSrc(hero.faction)}" />
-        <div class="n">${hero.name}${tag}</div>
+        <div class="n" title="${hero.name}" lang="${heroNameVi(hero.name) === hero.name ? 'zh-CN' : 'vi'}">${heroNameVi(hero.name)}${tag}</div>
         ${sp ? '<div class="sp-badge">SP</div>' : ''}
         <div class="stars">★★★★★</div>
         <div class="bar">
           <span class="lv"><i>Lv.</i>${level}</span>
-          <span class="troop" title="兵种">${TYPE_CHAR[hero.troopType] ?? '?'}</span>
+          <span class="troop" title="Binh chủng">${TYPE_CHAR[hero.troopType] ?? '?'}</span>
         </div>
       </div>`;
 }
@@ -515,11 +535,11 @@ export function renderTeamEditor(root: HTMLElement, state: EditorState, h: Edito
   root.innerHTML = '';
   root.className = 'team-editor';
 
-  root.appendChild(renderTeamPanel('red', '红队', state.red, RED_SLOTS, h, 'my'));
+  root.appendChild(renderTeamPanel('red', 'Đội đỏ', state.red, RED_SLOTS, h, 'my'));
   // 搜索框挂到顶栏固定栏（#pool-search-slot）：从武将池里挪出去，给池子多留一行高度
   const searchSlot = root.ownerDocument.getElementById('pool-search-slot') ?? undefined;
   root.appendChild(renderHeroPool(state, h, searchSlot));
-  root.appendChild(renderTeamPanel('blue', '蓝队', state.blue, BLUE_SLOTS, h, 'enemy'));
+  root.appendChild(renderTeamPanel('blue', 'Đội xanh', state.blue, BLUE_SLOTS, h, 'enemy'));
 }
 
 /**
@@ -545,7 +565,7 @@ function renderTeamPanel(
   const bonus = document.createElement('button');
   bonus.className = 'btn ghost team-bonus';
   bonus.type = 'button';
-  bonus.textContent = '部队加成';
+  bonus.textContent = 'Thưởng đội';
   bonus.onclick = (e) => {
     e.stopPropagation();
     openTroopBonusPanel(title, slots, h.season ?? 'classic');
@@ -553,13 +573,13 @@ function renderTeamPanel(
   const clear = document.createElement('button');
   clear.className = 'btn ghost team-clear';
   clear.type = 'button';
-  clear.textContent = '清空本队';
+  clear.textContent = 'Xóa đội';
   clear.onclick = () => h.onClearTeam(team);
   if (h.onSavePreset) {
     const savePreset = document.createElement('button');
     savePreset.className = 'btn ghost team-save-preset';
     savePreset.type = 'button';
-    savePreset.textContent = '保存预设';
+    savePreset.textContent = 'Lưu mẫu';
     savePreset.title = '把本队三将（战法/兵种/宝物/加点）存为阵容预设，下次可一键上场';
     savePreset.onclick = () => h.onSavePreset?.(team);
     actions.append(bonus, savePreset, clear);
@@ -668,13 +688,13 @@ export function openTroopBonusPanel(teamLabel: string, slots: SlotState[], seaso
   mask.className = 'modal-mask';
   mask.innerHTML = `
     <div class="modal bonus-modal">
-      <div class="m-head"><h3>部队加成 · ${teamLabel}</h3><span class="m-close">×</span></div>
+      <div class="m-head"><h3>Thưởng đội · ${teamLabel}</h3><span class="m-close">×</span></div>
       <div class="m-body bm-body">
         ${section(mainFaction, `阵营加成-${mainFaction}`, 'battle', factionLines, '上阵 ≥2 名同阵营武将可触发')}
         ${section('号', '称号加成', 'global', titleLines, '', titleBody)}
         ${section(troopBadge, `兵种加成-${mainTroop ? TROOP_CN[mainTroop] : '—'}`, 'battle', troopLines, '上阵 ≥2 名同兵种武将可触发')}
       </div>
-      <div class="m-foot"><button type="button" class="btn ghost done">完成</button></div>
+      <div class="m-foot"><button type="button" class="btn ghost done">Xong</button></div>
     </div>`;
   const close = () => mask.remove();
   mask.querySelector('.m-close')!.addEventListener('click', close);
@@ -685,7 +705,7 @@ export function openTroopBonusPanel(teamLabel: string, slots: SlotState[], seaso
 
 // ─── 部队加成弹窗（率土手游复刻）图标与属性格 ───
 
-const STAT_CN: Record<string, string> = { attack: '攻击', strategy: '谋略', defense: '防御', speed: '速度' };
+const STAT_VI: Record<string, string> = statNamesVi;
 
 /** 属性小图标（内联 SVG 线条风，currentColor） */
 const BM_STAT_ICONS: Record<string, string> = {
@@ -702,7 +722,7 @@ const BM_STAT_ICONS: Record<string, string> = {
 /** 属性格：图标 + 加成数字（0 灰显） */
 function statCell(key: string, v: number): string {
   const on = v > 0;
-  return `<span class="bm-stat${on ? ' on' : ''}" title="${STAT_CN[key]}">${BM_STAT_ICONS[key]}<i>${v > 0 ? '+' + v : v}</i></span>`;
+  return `<span class="bm-stat${on ? ' on' : ''}" title="${STAT_VI[key]}">${BM_STAT_ICONS[key]}<i>${v > 0 ? '+' + v : v}</i></span>`;
 }
 
 /**
@@ -763,7 +783,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
 
   if (!slot.heroId) {
     el.classList.add('empty');
-    el.innerHTML = `<img class="slot-add-icon" src="${asset('/skills/slot-add.png')}" alt="" /><span>点击选择 ${label}</span>`;
+    el.innerHTML = `<img class="slot-add-icon" src="${asset('/skills/slot-add.png')}" alt="" /><span>Chọn tướng ${positionName(label)}</span>`;
     el.onclick = () => openHeroPicker(team, i, h);
     return el;
   }
@@ -797,7 +817,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
       <div class="frame" style="background-image:url('${cardFrameSrc()}')"></div>
       <div class="plate">
         <img class="fac" data-faction="${hero.faction}" alt="${hero.faction}" src="${factionIconSrc(hero.faction)}" />
-        <div class="hero-name">${hero.name}</div>
+        <div class="hero-name" title="${hero.name}" lang="${heroNameVi(hero.name) === hero.name ? 'zh-CN' : 'vi'}">${heroNameVi(hero.name)}</div>
         ${hero.tags.includes('sp') ? '<div class="sp-badge">SP</div>' : ''}
         <div class="hero-stars" title="红度 ${slot.redness}/5">${rednessStars(slot.redness)}</div>
         <div class="card-bar">
@@ -808,7 +828,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
     </div>
     <div class="slot-main">
       <div class="hero-line">
-        <span class="slot-label">${label}</span>
+        <span class="slot-label">${positionName(label)}</span>
         <img class="slot-avatar" src="${avatar}" alt="" onerror="this.style.display='none'" />
         ${slotTreasureHtml(slot)}
       </div>
@@ -833,7 +853,7 @@ export function renderSlot(team: 'red' | 'blue', i: number, slot: SlotState, lab
       item.className = `slot-skill grade-${grade}${x.main ? ' main' : ''}${x.deputy ? ' deputy' : ''}`;
       item.title = x.deputy ? `副将主战法：${s.name}` : s.name;
       const plate = gradePlate(grade);
-      item.innerHTML = `${skillIconHtml(x.id, 'css')}<span class="slot-skill-name${plate ? ' has-plate' : ''}"${plate ? ` style="background-image:url('${plate}')"` : ''}>${s.name}</span>`;
+      item.innerHTML = `${skillIconHtml(x.id, 'css')}<span class="slot-skill-name${plate ? ' has-plate' : ''}"${plate ? ` style="background-image:url('${plate}')"` : ''}>${skillNameVi(s.name)}</span>`;
       skillBox.appendChild(item);
     }
   }
@@ -884,7 +904,7 @@ export function resetHeroPoolView(): void {
 function offlineToggleHtml(): string {
   return `
       <label class="offline-toggle" title="下架武将＝主战法已实现、但受属性影响的成长率未确认（数值按基值不缩放）。勾选后可显示并配将（调试用）。">
-        <input type="checkbox" class="offline-toggle-input"${poolShowOffline ? ' checked' : ''} />显示下架武将（${OFFLINE_HEROES.length}）
+        <input type="checkbox" class="offline-toggle-input"${poolShowOffline ? ' checked' : ''} />Hiện tướng thử nghiệm (${OFFLINE_HEROES.length})
       </label>`;
 }
 
@@ -911,7 +931,7 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
   pool.className = 'hero-pool';
   pool.innerHTML = `
     <div class="toolbar">
-      <input type="text" placeholder="搜索武将名 / 拼音 / 势力 / SP…" />
+      <input type="text" placeholder="Tìm tên Việt, tên gốc, pinyin, phe hoặc SP…" />
     </div>
     ${heroFilterHtml()}
     ${offlineToggleHtml()}
@@ -966,8 +986,8 @@ export function renderHeroPool(state: EditorState, h: EditorHandlers, searchSlot
       card.className = 'hero-card' + (reason ? ' offline' : '') + (picked.has(hero.id) ? ' picked' : '');
       card.innerHTML = heroCardHtml(hero, levelOf.get(hero.id) ?? 40, reason);
       card.title = reason
-        ? `【已下架 · 调试显示】${reason}\n${heroMainSkillName(hero)}｜${hero.skillDesc || ''}`
-        : `${heroMainSkillName(hero)}｜${hero.skillDesc || ''}`;
+        ? `【已下架 · 调试显示】${reason}\n${heroMainSkillName(hero)}｜${skillDescriptionVi(hero.skillDesc || '')}`
+        : `${heroMainSkillName(hero)}｜${skillDescriptionVi(hero.skillDesc || '')}`;
       card.draggable = true;
       card.dataset.heroId = hero.id;
       card.addEventListener('dragstart', (e) => {
@@ -1005,7 +1025,7 @@ interface DetailOpts {
 }
 
 const STAT_NAMES: Array<[keyof SlotState['freePoints'], string]> = [
-  ['attack', '攻击'], ['defense', '防御'], ['strategy', '谋略'], ['speed', '速度'],
+  ['attack', statNamesVi.attack], ['strategy', statNamesVi.strategy], ['defense', statNamesVi.defense], ['speed', statNamesVi.speed],
 ];
 
 export function openHeroDetail(heroId: string, opts: DetailOpts): void {
@@ -1015,7 +1035,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
   const modal = document.createElement('div');
   modal.className = 'modal page-modal hero-detail-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(heroId)}" alt="" onerror="this.style.display='none'" />武将详情 · ${hero.name}</h3><div class="hd-tabs-slot"></div><span class="m-close">×</span></div>
+    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(heroId)}" alt="" onerror="this.style.display='none'" />Chi tiết tướng · ${heroNameVi(hero.name)}</h3><div class="hd-tabs-slot"></div><span class="m-close">×</span></div>
     <div class="m-body hd-body"></div>
     <div class="m-foot hd-foot"></div>
   `;
@@ -1072,8 +1092,8 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
 
     const mainSkill = hero.mainSkillId && SKILL_REGISTRY[hero.mainSkillId] ? hero.mainSkillId : null;
     const mainSkillEl = mainSkill
-      ? skillSlotHtml(mainSkill, true, `${SKILL_REGISTRY[mainSkill].name}（主战法）`)
-      : `<div class="skill-slot-row main disabled"><span class="tip">主战法未实现</span></div>`;
+      ? skillSlotHtml(mainSkill, true, `${skillNameVi(SKILL_REGISTRY[mainSkill].name)} (Chiến pháp chính)`)
+      : `<div class="skill-slot-row main disabled"><span class="tip">Chưa mô phỏng chiến pháp chính</span></div>`;
 
     const season = h.season ?? 'classic';
     const deputy = season === 'beifa' ? slot.deputy : undefined;
@@ -1090,61 +1110,61 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
           return `
             <div class="skill-slot-row deputy" data-deputy-open="1" title="副将「${deputyHero?.name ?? ''}」的主战法「${dsk.name}」占此格（点击查看副将详情）">
               ${skillIconHtml(deputySkill)}
-              <span class="sslot-name">${dsk.name}</span>
-              <span class="sslot-type">副将</span>
+              <span class="sslot-name">${skillNameVi(dsk.name)}</span>
+              <span class="sslot-type">Phó tướng</span>
             </div>`;
         }
         return `
           <div class="skill-slot-row deputy disabled" data-deputy-open="1" title="副将「${deputyHero?.name ?? ''}」的主战法未实装（点击查看副将详情）">
             <span class="sslot-name">${deputyHero?.name ?? '副将'}</span>
-            <span class="sslot-type">战法未实装</span>
+            <span class="sslot-type">Chưa mô phỏng chiến pháp</span>
           </div>`;
       }
       const sid = slot.extraSkillIds[i];
       if (!sid) {
         const canAdd = slot.extraSkillIds.length < limit;
         return `
-          <div class="skill-slot-row add ${editable && canAdd ? '' : 'disabled'}" data-slot="${i}" title="${editable ? '点击装配战法' : '放入阵容后可装配'}">
+          <div class="skill-slot-row add ${editable && canAdd ? '' : 'disabled'}" data-slot="${i}" title="${editable ? 'Chọn chiến pháp để trang bị' : 'Thêm tướng vào đội để trang bị chiến pháp'}">
             <img class="sslot-add" src="${asset('/skills/slot-add.png')}" alt="" />
-            <span class="sslot-empty-tip">可学习</span>
+            <span class="sslot-empty-tip">Có thể học</span>
           </div>`;
       }
       const sk = SKILL_REGISTRY[sid];
       return `
         <div class="skill-slot-row equipped" data-skill="${sid}" data-slot="${i}" title="点击查看「${sk.name}」详情">
-          <span class="sslot-rm" data-rm="${sid}" title="卸下战法">−</span>
+          <span class="sslot-rm" data-rm="${sid}" title="Gỡ chiến pháp">−</span>
           ${skillIconHtml(sid)}
-          <span class="sslot-name">${sk.name}</span>
+          <span class="sslot-name">${skillNameVi(sk.name)}</span>
           <span class="sslot-type">${SKILL_TYPE_NAME[sk.type]}</span>
         </div>`;
     }).join('');
 
     return `
       <div class="hd-meta-row">
-        <span class="hd-meta"><i>兵种</i>${TYPE_NAME[hero.troopType] ?? TYPE_CHAR[hero.troopType] ?? '?'}</span>
-        <span class="hd-meta"><i>攻击距离</i>${hero.attackRange}</span>
+        <span class="hd-meta"><i>Binh chủng</i>${TYPE_NAME[hero.troopType] ?? TYPE_CHAR[hero.troopType] ?? '?'}</span>
+        <span class="hd-meta"><i>Tầm đánh</i>${hero.attackRange}</span>
       </div>
-      <div class="hd-level-row" title="等级 40~50，属性随成长率更新；携带兵力 = 等级×100 + 5000 + 红度×200">
-        <span class="lbl">等级</span>
+      <div class="hd-level-row" title="Cấp 40–50. Chỉ số tăng theo hệ số tăng trưởng. Quân số = cấp × 100 + 5000 + sao đỏ × 200.">
+        <span class="lbl">Cấp</span>
         <input type="number" min="40" max="50" value="${slot.level}" data-level="1" ${editable ? '' : 'disabled'}>
-        <span class="hd-troops">携带兵力 <b>${troops}</b><i class="tip">${slot.level}×100+5000+${r}×200</i></span>
+        <span class="hd-troops">Quân số <b>${troops}</b><i class="tip">${slot.level}×100+5000+${r}×200</i></span>
         ${hdChenshouSlotHtml()}
       </div>
       <div class="hd-redness">
-        <span class="lbl">红度</span>
-        <span class="redness-pick" title="点击设置红度（每红 +10 自由属性点 +200 携带兵力，满红 +50 点 +1000 兵）">
+        <span class="lbl">Sao đỏ</span>
+        <span class="redness-pick" title="Mỗi sao đỏ cộng 10 điểm thuộc tính và 200 quân. Năm sao cộng 50 điểm và 1000 quân.">
           ${[1, 2, 3, 4, 5].map((i) => `<i class="rstars ${i <= r ? 'on' : ''}" data-r="${i}">★</i>`).join('')}
         </span>
-        <span class="hd-budget">自由属性剩余 <b>${remain}</b> / ${budget} 点${r > 0 ? ` <i class="red-extra">（含红度 +${r * 10}）</i>` : ''}</span>
+        <span class="hd-budget">Điểm thuộc tính còn lại <b>${remain}</b> / ${budget} điểm${r > 0 ? ` <i class="red-extra">(gồm +${r * 10} từ sao đỏ)</i>` : ''}</span>
       </div>
-      <div class="hd-stats">${statRows}</div>
+      <div class="hd-stats">${statRows}<div class="stat-row" title="Dữ liệu hiện tại chưa có chỉ số công thành"><span class="k">Phá</span><span class="v">—</span></div></div>
       <div class="hd-skills">
-        <div class="skills-title">战法${deputy ? '<span class="hd-deputy-tag">北伐副本 · 副将主战法占第二格</span>' : ''}</div>
+        <div class="skills-title">Chiến pháp${deputy ? '<span class="hd-deputy-tag">Bắc Phạt · Chiến pháp chính của phó tướng chiếm ô thứ hai</span>' : ''}</div>
         <div class="skills-row">${mainSkillEl}${equips}${hdTreasureSlotHtml()}</div>
         ${season === 'beifa' && editable
           ? `<div class="hd-deputy-row">
-              <button type="button" class="hd-deputy-btn" data-deputy-pick="1" title="副将须与主将同阵营；副将等级跟随主将、加点独立">${deputy ? '更换副将' : '＋ 佩戴副将（北伐副本）'}</button>
-              ${deputy ? '<button type="button" class="hd-deputy-btn ghost" data-deputy-remove="1">卸下副将</button>' : ''}
+              <button type="button" class="hd-deputy-btn" data-deputy-pick="1" title="副将须与主将同阵营；副将等级跟随主将、加点独立">${deputy ? 'Đổi phó tướng' : '＋ Chọn phó tướng (Bắc Phạt)'}</button>
+              ${deputy ? '<button type="button" class="hd-deputy-btn ghost" data-deputy-remove="1">Gỡ phó tướng</button>' : ''}
             </div>`
           : ''}
       </div>
@@ -1182,7 +1202,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
         <div class="hd-veil"></div>
         <div class="hd-side-labels">
           <span class="faction-badge ${FACTION_CLS[hero.faction] ?? ''}">${hero.faction}</span>
-          <span class="hd-side-name">${hero.name}${sp ? '<span class="sp-tag">SP</span>' : ''}${isFemale(heroId) ? '<span class="hd-female">女</span>' : ''}</span>
+          <span class="hd-side-name" title="${hero.name}">${heroNameVi(hero.name)}${sp ? '<span class="sp-tag">SP</span>' : ''}${isFemale(heroId) ? '<span class="hd-female">Nữ</span>' : ''}</span>
           <span class="hd-stars" title="红度 ${slot.redness}/5（每红 +10 自由属性点）">${rednessStars(slot.redness)}</span>
         </div>
       </div>`;
@@ -1197,7 +1217,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     const cur = slot.treasure;
     if (!cur) {
       // 外层 wrapper 高度由 flex 决定（不参与内容撑高），卡绝对定位填满 → 卡底边自动与右栏战法栏齐平
-      return `<div class="hd-treasure-wrap is-empty"><div class="hd-treasure empty" ${editable ? 'data-treasure-open="1"' : ''} title="${editable ? '点击选择宝物' : '放入阵容后可佩戴宝物'}">
+      return `<div class="hd-treasure-wrap is-empty"><div class="hd-treasure empty" ${editable ? 'data-treasure-open="1"' : ''} title="${editable ? 'Chọn bảo vật' : 'Thêm tướng vào đội để trang bị bảo vật'}">
         <span class="ts-plus">＋</span><span class="ts-tip">选择宝物</span><span class="ts-sub">未佩戴</span>
       </div></div>`;
     }
@@ -1254,9 +1274,9 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
   /** 板块切换条（详情 / 配点 / 兵种 / 外观 / 方案） */
   const hdTabsHtml = (): string => {
     const tabs: Array<['detail' | 'points' | 'troop' | 'skin' | 'plans', string]> = [
-      ['detail', '详情'], ['points', '配点'], ['troop', '兵种'], ['skin', '外观'], ['plans', '方案'],
+      ['detail', 'Chi tiết'], ['points', 'Cộng điểm'], ['troop', 'Binh chủng'], ['skin', 'Ngoại hình'], ['plans', 'Cấu hình'],
     ];
-    return `<nav class="hd-tabs" aria-label="武将详情板块">${tabs
+    return `<nav class="hd-tabs" aria-label="Các mục chi tiết tướng">${tabs
       .map(([id, label]) => `<button type="button" class="hd-tab${id === activeTab ? ' on' : ''}" data-tab="${id}">${label}</button>`)
       .join('')}</nav>`;
   };
@@ -1351,7 +1371,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
             <span class="pt-actions">
               <button type="button" class="pt-btn" data-dec="${k}" ${dis(cur > 0)}>−</button>
               <button type="button" class="pt-btn" data-inc="${k}" ${dis(remain > 0)}>＋</button>
-              <button type="button" class="pt-btn pt-max" data-max="${k}" ${dis(remain > 0)}>最大</button>
+              <button type="button" class="pt-btn pt-max" data-max="${k}" ${dis(remain > 0)}>Tối đa</button>
             </span>
           </div>
         </div>`;
@@ -1360,9 +1380,9 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     return `
       <div class="pt-wrap">
         <div class="pt-bar">
-          <span class="pt-title">自由属性分配</span>
-          <span class="pt-remain">剩余 <b>${remain}</b> / ${budget} 点${editable ? '' : ' <i class="tip">（放入阵容后可分配）</i>'}</span>
-          <button type="button" class="btn beige pt-reset" ${dis(used > 0)}>重置</button>
+          <span class="pt-title">Phân bổ điểm thuộc tính</span>
+          <span class="pt-remain">Còn <b>${remain}</b> / ${budget} điểm${editable ? '' : ' <i class="tip">（Thêm tướng vào đội để cộng điểm）</i>'}</span>
+          <button type="button" class="btn beige pt-reset" ${dis(used > 0)}>Đặt lại</button>
         </div>
         <div class="pt-list">${rows}</div>
       </div>`;
@@ -1377,8 +1397,8 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     if (options.length === 0) {
       return `
         <div class="hd-troop">
-          <div class="hd-troop-title">兵种转换</div>
-          <div class="ph-tip">该武将暂无二级兵种转换数据（官方武将表未收录）</div>
+          <div class="hd-troop-title">Đổi binh chủng</div>
+          <div class="ph-tip">Chưa có dữ liệu đổi binh chủng cho tướng này.</div>
         </div>`;
     }
     const cur = slot.secondaryTroop;
@@ -1388,7 +1408,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
         const selected = t === cur;
         const exclusive = def.exclusiveTrait.length
           ? def.exclusiveTrait.map((s) => `<li>${s}</li>`).join('')
-          : '<li class="pending">专属特性待补（占位）</li>';
+          : '<li class="pending">Chưa có đặc tính riêng</li>';
         return `
         <div class="troop-card ${selected ? 'selected' : ''}" data-troop="${t}" title="${selected ? '当前兵种' : '点击转换为' + t}">
           <div class="tc-head">
@@ -1423,12 +1443,12 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
 
     return `
       <div class="hd-troop">
-        <div class="hd-troop-title">兵种转换<span class="ht-hint">基础兵种 · ${TYPE_NAME[hero.troopType] ?? ''}${cur ? ` → <b>${cur}</b>` : ''}</span></div>
+        <div class="hd-troop-title">Đổi binh chủng<span class="ht-hint">基础兵种 · ${TYPE_NAME[hero.troopType] ?? ''}${cur ? ` → <b>${cur}</b>` : ''}</span></div>
         <div class="troop-cards">${cards}</div>
-        <div class="hd-troop-title">通用特性<span class="ht-hint">每个高级兵种 ${TRAIT_SLOTS_MAX} 栏，选自本兵系特性池</span></div>
+        <div class="hd-troop-title">Đặc tính chung<span class="ht-hint">每个高级兵种 ${TRAIT_SLOTS_MAX} 栏，选自本兵系特性池</span></div>
         <div class="trait-slots">${traitSlots}</div>
         ${poolHtml}
-        ${cur ? `<div class="ht-reset"><button class="troop-reset" data-reset="1">转回基础兵种（${TYPE_NAME[hero.troopType] ?? ''}）</button></div>` : ''}
+        ${cur ? `<div class="ht-reset"><button class="troop-reset" data-reset="1">Về binh chủng gốc (${TYPE_NAME[hero.troopType] ?? ''}）</button></div>` : ''}
       </div>`;
   };
 
@@ -1474,14 +1494,14 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     return `
       <div class="skill-slot-row ${main ? 'main' : ''}" data-skill="${sid}" title="${tip}">
         ${skillIconHtml(sid)}
-        <span class="sslot-name">${main ? '主·' : ''}${sk.name}</span>
+        <span class="sslot-name">${main ? '主·' : ''}${skillNameVi(sk.name)}</span>
         <span class="sslot-type">${SKILL_TYPE_NAME[sk.type]}</span>
       </div>`;
   };
 
   const slotLabel = (team: 'red' | 'blue', idx: number): string => {
     const defs = team === 'red' ? RED_SLOTS : BLUE_SLOTS;
-    return `${team === 'red' ? '红队' : '蓝队'}·${defs[idx][0]}`;
+    return `${team === 'red' ? 'Đội đỏ' : 'Đội xanh'} · ${positionName(defs[idx][0])}`;
   };
 
   const bindBodyEvents = () => {
@@ -1507,7 +1527,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     const tSlot = body.querySelector('[data-treasure-open]') as HTMLElement | null;
     tSlot?.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).classList.contains('ts-remove')) return;
-      if (!editable) { showNotice('放入阵容后可佩戴宝物'); return; }
+      if (!editable) { showNotice('Thêm tướng vào đội để trang bị bảo vật'); return; }
       openTreasurePicker({
         heroId,
         team: placed!.team,
@@ -1620,7 +1640,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       return Math.max(0, budget - used);
     };
     const applyFree = (k: keyof SlotState['freePoints'], value: number): void => {
-      if (!editable) { showNotice('放入阵容后可分配属性点'); return; }
+      if (!editable) { showNotice('Thêm tướng vào đội để cộng điểm属性点'); return; }
       h.onSetFreePoints(placed!.team, placed!.idx, k, Math.max(0, value));
       redraw();
     };
@@ -1643,7 +1663,7 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
       };
     });
     body.querySelector('.pt-reset')?.addEventListener('click', () => {
-      if (!editable) { showNotice('放入阵容后可分配属性点'); return; }
+      if (!editable) { showNotice('Thêm tướng vào đội để cộng điểm属性点'); return; }
       for (const [k] of STAT_NAMES) h.onSetFreePoints(placed!.team, placed!.idx, k, 0);
       redraw();
     });
@@ -1745,13 +1765,13 @@ export function openHeroDetail(heroId: string, opts: DetailOpts): void {
     if (opts.target) {
       const b = document.createElement('button');
       b.className = 'btn btn-place';
-      b.textContent = `放入：${slotLabel(opts.target.team, opts.target.idx)}`;
+      b.textContent = `Thêm vào ${slotLabel(opts.target.team, opts.target.idx)}`;
       b.onclick = () => { h.onPickHero(opts.target!.team, opts.target!.idx, heroId); close(); };
       foot.appendChild(b);
     } else if (opts.pool) {
       const b = document.createElement('button');
       b.className = 'btn btn-place';
-      b.textContent = '放入阵容';
+      b.textContent = 'Thêm vào đội';
       b.onclick = () => openPlacePicker(heroId, (team, idx) => { h.onPickHero(team, idx, heroId); close(); });
       foot.appendChild(b);
     }
@@ -1799,7 +1819,7 @@ export function openDeputyDetail(opts: {
   const modal = document.createElement('div');
   modal.className = 'modal page-modal hero-detail-modal deputy-detail-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(deputy.heroId)}" alt="" onerror="this.style.display='none'" />副将详情 · ${hero.name}</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(deputy.heroId)}" alt="" onerror="this.style.display='none'" />Chi tiết phó tướng · ${heroNameVi(hero.name)}</h3><span class="m-close">×</span></div>
     <div class="m-body hd-body"></div>
     <div class="m-foot hd-foot"></div>
   `;
@@ -1848,7 +1868,7 @@ export function openDeputyDetail(opts: {
             <span class="pt-actions">
               <button type="button" class="pt-btn" data-ddec="${k}" ${d > 0 ? '' : 'disabled'}>−</button>
               <button type="button" class="pt-btn" data-dinc="${k}" ${remain > 0 ? '' : 'disabled'}>＋</button>
-              <button type="button" class="pt-btn pt-max" data-dmax="${k}" ${remain > 0 ? '' : 'disabled'}>最大</button>
+              <button type="button" class="pt-btn pt-max" data-dmax="${k}" ${remain > 0 ? '' : 'disabled'}>Tối đa</button>
             </span>
           </div>
         </div>`;
@@ -1859,8 +1879,8 @@ export function openDeputyDetail(opts: {
         <aside class="hd-side">
           <div class="hd-side-labels">
             <span class="faction-badge ${FACTION_CLS[hero.faction] ?? ''}">${hero.faction}</span>
-            <span class="hd-side-name">${hero.name}</span>
-            <span class="hd-deputy-badge">副将</span>
+            <span class="hd-side-name" title="${hero.name}">${heroNameVi(hero.name)}</span>
+            <span class="hd-deputy-badge">Phó tướng</span>
           </div>
           <div class="hd-side-col">
             <div class="hd-portrait">
@@ -1871,8 +1891,8 @@ export function openDeputyDetail(opts: {
         </aside>
         <div class="hd-main">
           <div class="hd-meta-row">
-            <span class="hd-meta"><i>兵种</i>${TYPE_NAME[hero.troopType] ?? TYPE_CHAR[hero.troopType] ?? '?'}</span>
-            <span class="hd-meta"><i>攻击距离</i>${hero.attackRange}</span>
+            <span class="hd-meta"><i>Binh chủng</i>${TYPE_NAME[hero.troopType] ?? TYPE_CHAR[hero.troopType] ?? '?'}</span>
+            <span class="hd-meta"><i>Tầm đánh</i>${hero.attackRange}</span>
             <span class="hd-meta"><i>等级</i>跟随主将 Lv.${level}</span>
           </div>
           <div class="deputy-tip">主将${mainHero ? `「${mainHero.name}」` : ''}四维 = 主将 70% + 副将 30%；副将主战法占主将第二战法格，副将的兵种 / 宝物 / 陈寿 / 拆解战法不生效。</div>
@@ -1881,7 +1901,7 @@ export function openDeputyDetail(opts: {
             <div class="skills-row">
               ${sid
                 ? `<div class="skill-slot-row main" data-dskill="${sid}" title="点击查看「${SKILL_REGISTRY[sid].name}」详情">
-                     ${skillIconHtml(sid)}<span class="sslot-name">${SKILL_REGISTRY[sid].name}</span><span class="sslot-type">${SKILL_TYPE_NAME[SKILL_REGISTRY[sid].type]}</span>
+                     ${skillIconHtml(sid)}<span class="sslot-name">${skillNameVi(SKILL_REGISTRY[sid].name)}</span><span class="sslot-type">${SKILL_TYPE_NAME[SKILL_REGISTRY[sid].type]}</span>
                    </div>`
                 : `<div class="skill-slot-row main disabled"><span class="sslot-name">主战法未实装</span></div>`}
             </div>
@@ -1889,8 +1909,8 @@ export function openDeputyDetail(opts: {
           <div class="pt-wrap">
             <div class="pt-bar">
               <span class="pt-title">副将加点（独立预算）</span>
-              <span class="pt-remain">剩余 <b>${remain}</b> / ${budget} 点</span>
-              <button type="button" class="btn beige pt-reset" ${used > 0 ? '' : 'disabled'}>重置</button>
+              <span class="pt-remain">Còn <b>${remain}</b> / ${budget} điểm</span>
+              <button type="button" class="btn beige pt-reset" ${used > 0 ? '' : 'disabled'}>Đặt lại</button>
             </div>
             <div class="pt-list">${rows}</div>
           </div>
@@ -1989,12 +2009,12 @@ export function openDeputyPicker(
     for (const hero of SLOTTED_HEROES) {
       if (deputyRejectReason(mainId, hero.id)) continue;
       if (taken.has(hero.id)) continue;
-      if (q && !(hero.name.toLowerCase().includes(q) || pinyinHit(hero.id, q))) continue;
+      if (q && !(hero.name.toLowerCase().includes(q) || searchKeyVi(heroNameVi(hero.name)).includes(searchKeyVi(q)) || pinyinHit(hero.id, q))) continue;
       count++;
       const card = document.createElement('div');
       card.className = 'hero-card';
       card.innerHTML = heroCardHtml(hero, slot.level, offlineReason(hero));
-      card.title = `${heroMainSkillName(hero)}｜${hero.skillDesc || ''}`;
+      card.title = `${heroMainSkillName(hero)}｜${skillDescriptionVi(hero.skillDesc || '')}`;
       card.onclick = () => {
         h.onSetDeputy?.(team, idx, emptyDeputy(hero.id));
         close();
@@ -2024,41 +2044,71 @@ export function openSkillDetail(skillId: string): void {
   const meta = BAIJIA_SKILL_META[skillId];
   const tagText = meta?.setName ?? gradeLabel(grade);
   const info = SKILL_DESCS[skillId];
+  const descriptions = [
+    { title: 'Hiệu ứng cấp tối đa', source: info?.desc },
+    ...(info?.desc1 && info.desc1 !== info.desc ? [{ title: 'Hiệu ứng cấp 1', source: info.desc1 }] : []),
+  ].map(({ title, source }) => {
+    const text = source ? skillDescriptionVi(source) : 'Chưa có mô tả chính thức';
+    return { title, source, text, needsTranslation: Boolean(source && text === source) };
+  });
   // 机制标签：效果机制名（数据层登记；攻城属性不实装，已在挂载侧剔除）
   const mechNames = mechanismNamesOf(skillId);
   const mechTags = mechNames.length
-    ? `<div class="sd-desc-title lv1">机制</div><div class="sd-mech">${mechNames.map((n) => `<span class="mech-tag">${n}</span>`).join('')}</div>`
+    ? `<div class="sd-desc-title lv1">Cơ chế</div><div class="sd-mech">${mechNames.map(() => '<span class="mech-tag"></span>').join('')}</div>`
     : '';
   const mask = document.createElement('div');
   mask.className = 'modal-mask page-mask';
   const modal = document.createElement('div');
   modal.className = 'modal page-modal skill-detail-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3>战法详情</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3>Chi tiết chiến pháp</h3><span class="m-close">×</span></div>
     <div class="m-body">
       <div class="sd-head">
         ${skillIconHtml(skillId, 64)}
         <div class="sd-title">
-          <div class="sd-name">${s.name}<i class="grade grade-${grade.toLowerCase()}">${tagText}</i></div>
-          <div class="sd-meta">${SKILL_TYPE_NAME[s.type]} · ${skillMeta(s)}${info?.targetType ? ` · 目标：${info.targetType}` : ''}</div>
+          <div class="sd-name" title="${s.name}">${skillNameVi(s.name)}<i class="grade grade-${grade.toLowerCase()}">${tagText}</i></div>
+          <div class="sd-meta">${SKILL_TYPE_NAME[s.type]} · ${skillMeta(s)}${info?.targetType ? ` · Mục tiêu: ${skillTargetVi(info.targetType)}` : ''}</div>
         </div>
       </div>
       <div class="sd-desc">
-        <div class="sd-desc-title">满级效果</div>
-        <p>${info?.desc || '（暂无官方描述）'}</p>
-        ${info?.desc1 && info.desc1 !== info.desc ? `<div class="sd-desc-title lv1">1级效果</div><p>${info.desc1}</p>` : ''}
+        ${descriptions.map(({ title, needsTranslation }, index) => `
+          <div class="sd-desc-title${index ? ' lv1' : ''}">${title}</div>
+          <p data-sd-description${needsTranslation ? ' data-sd-original lang="zh-CN"' : ''}></p>
+        `).join('')}
         ${mechTags}
+        ${descriptions.some(({ needsTranslation }) => needsTranslation) ? `
+          <button type="button" class="btn ghost sd-translate">Dịch bằng trình duyệt</button>
+          <p class="sd-translate-status" role="status"></p>
+        ` : ''}
+        <details class="sd-source">
+          <summary>Xem nguyên văn tiếng Trung</summary>
+          <div lang="zh-CN"><strong data-sd-source-name></strong></div>
+          ${descriptions.map(({ title, source }) => source
+            ? `<div><small>${title}</small><p lang="zh-CN" data-sd-source-text></p></div>` : '').join('')}
+        </details>
       </div>
       ${
         AWAKENABLE_SKILL_IDS.has(skillId)
           ? `<div class="sd-awaken">
-        <label><input type="checkbox" class="awaken-chk" ${awakenedSkillIds.has(skillId) ? 'checked' : ''} /> 觉醒<b class="awaken-hint">（效果按 15 级计算）</b></label>
+        <label><input type="checkbox" class="awaken-chk" ${awakenedSkillIds.has(skillId) ? 'checked' : ''} /> Thức tỉnh<b class="awaken-hint">(hiệu ứng tính ở cấp 15)</b></label>
       </div>`
           : ''
       }
     </div>
-    <div class="m-foot"><button class="btn ghost done">完成</button></div>
+    <div class="m-foot"><button class="btn ghost done">Xong</button></div>
   `;
+  modal.querySelectorAll('[data-sd-description]').forEach((paragraph, index) => {
+    paragraph.textContent = descriptions[index].text;
+  });
+  modal.querySelector('[data-sd-source-name]')!.textContent = s.name;
+  modal.querySelectorAll('.sd-mech .mech-tag').forEach((tag, index) => {
+    tag.textContent = skillDescriptionVi(mechNames[index]);
+  });
+  const originalDescriptions = descriptions.filter(({ source }) => Boolean(source));
+  modal.querySelectorAll('[data-sd-source-text]').forEach((paragraph, index) => {
+    paragraph.textContent = originalDescriptions[index].source ?? '';
+  });
+  bindBrowserTranslation(modal);
   const close = () => mask.remove();
   modal.querySelector('.m-close')!.addEventListener('click', close);
   (modal.querySelector('.done') as HTMLElement).onclick = close;
@@ -2085,14 +2135,14 @@ function openPlacePicker(heroId: string, onPlace: (team: 'red' | 'blue', idx: nu
   modal.style.width = 'min(560px, 92vw)';
 
   let html = `
-    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(hero.id)}" alt="" onerror="this.style.display='none'" />将「${hero.name}」放入哪个位置？</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3><img class="modal-avatar" src="${avatarSrc(hero.id)}" alt="" onerror="this.style.display='none'" />Chọn vị trí cho ${heroNameVi(hero.name)}</h3><span class="m-close">×</span></div>
     <div class="m-body">
   `;
   const pickSide = (team: 'red' | 'blue') => {
-    html += `<div style="margin: 10px 0 4px; font-size: 13px; color:${team === 'red' ? '#c74e3f' : '#5d8ac2'}; font-weight:600">${team === 'red' ? '红队' : '蓝队'}</div>`;
+    html += `<div style="margin: 10px 0 4px; font-size: 13px; color:${team === 'red' ? '#c74e3f' : '#5d8ac2'}; font-weight:600">${team === 'red' ? 'Đội đỏ' : 'Đội xanh'}</div>`;
     const defs = team === 'red' ? RED_SLOTS : BLUE_SLOTS;
     for (const [label] of defs) {
-      html += `<button class="btn ghost place-btn" data-team="${team}" data-label="${label}" style="margin:2px;width:104px">${label}</button>`;
+      html += `<button class="btn ghost place-btn" data-team="${team}" data-label="${label}" style="margin:2px;width:104px">${positionName(label)}</button>`;
     }
   };
   pickSide('red');
@@ -2127,7 +2177,7 @@ function openSkillPicker(team: 'red' | 'blue', slotIndex: number, slot: SlotStat
     <div class="m-head">
       <h3>装配战法（${getHeroById(slot.heroId!)!.name}）</h3>
       <div class="pick-toolbar">
-        <input type="text" placeholder="搜索战法名…" />
+        <input type="text" placeholder="Tìm chiến pháp…" />
       </div>
       <span class="m-close">×</span>
     </div>
@@ -2161,7 +2211,7 @@ function openSkillPicker(team: 'red' | 'blue', slotIndex: number, slot: SlotStat
         <div class="pick-line">
           ${skillIconHtml(id, 34)}
           <div class="pick-info">
-            <div class="sn">${s.name}<i class="grade grade-${skillGrade(id).toLowerCase()}">${tagText}</i></div>
+            <div class="sn">${skillNameVi(s.name)}<i class="grade grade-${skillGrade(id).toLowerCase()}">${tagText}</i></div>
             <div class="sm">${SKILL_TYPE_NAME[s.type]} · ${skillMeta(s)}${tags}</div>
           </div>
         </div>
@@ -2195,8 +2245,8 @@ export function openHeroPicker(team: 'red' | 'blue', slotIndex: number, h: Edito
   // 搜索框放在页面顶部固定栏里（.m-head）——它不随武将网格滚动，翻到第 N 屏也能直接改搜索词
   modal.innerHTML = `
     <div class="m-head">
-      <h3>选择武将</h3>
-      <div class="pick-toolbar"><input type="text" placeholder="搜索武将名 / 拼音 / 势力 / SP…" /></div>
+      <h3>Chọn tướng</h3>
+      <div class="pick-toolbar"><input type="text" placeholder="Tìm tên Việt, tên gốc, pinyin, phe hoặc SP…" /></div>
       <span class="m-close">×</span>
     </div>
     <div class="m-body">
@@ -2218,8 +2268,8 @@ export function openHeroPicker(team: 'red' | 'blue', slotIndex: number, h: Edito
       card.className = 'hero-card' + (reason ? ' offline' : '');
       card.innerHTML = heroCardHtml(hero, 40, reason);
       card.title = reason
-        ? `【已下架 · 调试显示】${reason}\n${heroMainSkillName(hero)}｜${hero.skillDesc || ''}`
-        : `${heroMainSkillName(hero)}｜${hero.skillDesc || ''}`;
+        ? `【已下架 · 调试显示】${reason}\n${heroMainSkillName(hero)}｜${skillDescriptionVi(hero.skillDesc || '')}`
+        : `${heroMainSkillName(hero)}｜${skillDescriptionVi(hero.skillDesc || '')}`;
       card.onclick = () => { close(); openHeroDetail(hero.id, { target: { team, idx: slotIndex }, handlers: h }); };
       grid.appendChild(card);
     }
@@ -2247,14 +2297,14 @@ export function openSkillBag(): void {
   const modal = document.createElement('div');
   modal.className = 'modal page-modal bag-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3>战法背包</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3>Kho chiến pháp</h3><span class="m-close">×</span></div>
     <div class="m-body">
       <div class="bag-tools">
-        <div class="pick-toolbar"><input type="text" placeholder="搜索战法名…" /></div>
+        <div class="pick-toolbar"><input type="text" placeholder="Tìm chiến pháp…" /></div>
         ${skillFilterHtml()}
       </div>
-      <div class="bag-peek" role="button" tabindex="0" aria-label="展开筛选与搜索">
-        <span class="bag-peek-text"></span><span class="bag-peek-btn">筛选 ▾</span>
+      <div class="bag-peek" role="button" tabindex="0" aria-label="Mở bộ lọc và tìm kiếm">
+        <span class="bag-peek-text"></span><span class="bag-peek-btn">Bộ lọc ▾</span>
       </div>
       <div class="bag-grid"></div>
       <div class="bag-note"></div>
@@ -2271,10 +2321,10 @@ export function openSkillBag(): void {
 
   /** 收起态摘要：手机端筛选栏滚走之后，靠这一行告诉用户当前筛的是哪一档（YG 2026-11-05 第 2 条） */
   const refreshPeek = (): void => {
-    const gradeText = sel.grade === '' ? '全部' : sel.grade === 'baijia' ? '百家' : `${sel.grade} 级`;
-    const typeText = sel.type === '' ? '全部' : SKILL_TYPE_TAGS.find(([v]) => v === sel.type)?.[1] ?? sel.type;
+    const gradeText = sel.grade === '' ? 'Tất cả' : sel.grade === 'baijia' ? 'Bách Gia' : sel.grade;
+    const typeText = sel.type === '' ? 'Tất cả' : SKILL_TYPE_TAGS.find(([v]) => v === sel.type)?.[1] ?? sel.type;
     const q = input.value.trim();
-    peekText.textContent = `品级 ${gradeText} · 类别 ${typeText}${q ? ` · “${q}”` : ''} ｜ 共 ${shown} 种`;
+    peekText.textContent = `Hạng ${gradeText} · Loại ${typeText}${q ? ` · “${q}”` : ''} ｜ ${shown} chiến pháp`;
   };
   // 点摘要条 = 立刻展开（向上滚 / 滚回顶部也会自动展开）
   peek.addEventListener('click', () => tools.classList.remove('is-tucked'));
@@ -2315,7 +2365,7 @@ export function openSkillBag(): void {
       item.innerHTML = `
         ${skillIconHtml(id, 44)}
         <div class="bag-info">
-          <div class="bag-name">${s.name}<i class="grade grade-${skillGrade(id).toLowerCase()}">${tagText}</i></div>
+          <div class="bag-name">${skillNameVi(s.name)}<i class="grade grade-${skillGrade(id).toLowerCase()}">${tagText}</i></div>
           <div class="bag-meta">${SKILL_TYPE_NAME[s.type]} · ${skillMeta(s)}</div>
         </div>
       `;
@@ -2323,8 +2373,8 @@ export function openSkillBag(): void {
       grid.appendChild(item);
     }
     note.textContent = shown === bagSkills.length
-      ? `共 ${bagSkills.length} 种可装配战法（武将主战法除外），点击查看详情`
-      : `显示 ${shown} / ${bagSkills.length} 种可装配战法`;
+      ? `${bagSkills.length} chiến pháp có thể trang bị. Nhấn để xem chi tiết.`
+      : `Hiện ${shown} / ${bagSkills.length} chiến pháp có thể trang bị`;
     refreshPeek();
   };
   input.addEventListener('input', draw);
@@ -2364,7 +2414,7 @@ export interface BattleRecord {
   report: BattleReport;
 }
 
-const RESULT_LABEL: Record<string, string> = { win: '红胜', loss: '蓝胜', draw: '平局' };
+const RESULT_LABEL: Record<string, string> = { win: '红胜', loss: '蓝胜', draw: 'Hòa' };
 
 export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, onReuse?: (report: BattleReport) => void): void {
   const mask = document.createElement('div');
@@ -2372,16 +2422,16 @@ export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, 
   const modal = document.createElement('div');
   modal.className = 'modal page-modal history-modal';
   modal.innerHTML = `
-    <div class="m-head"><h3>战报</h3><span class="m-close">×</span></div>
+    <div class="m-head"><h3>Chiến báo</h3><span class="m-close">×</span></div>
     <div class="m-body history-body">
       <div class="hist-list"></div>
       <div class="hist-detail">
-        <div class="hist-empty">从左侧选择一场战斗查看详情</div>
+        <div class="hist-empty">Chọn một trận bên trái để xem chi tiết</div>
       </div>
     </div>
     <div class="m-foot">
-      <button class="btn ghost hist-clear" type="button">清空战报</button>
-      <button class="btn ghost done">完成</button>
+      <button class="btn ghost hist-clear" type="button">Xóa chiến báo</button>
+      <button class="btn ghost done">Xong</button>
     </div>
   `;
   const list = modal.querySelector('.hist-list') as HTMLElement;
@@ -2396,7 +2446,7 @@ export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, 
   const renderList = () => {
     list.innerHTML = '';
     if (records.length === 0) {
-      list.innerHTML = `<div class="hist-empty">暂无战报，先进行一场模拟</div>`;
+      list.innerHTML = `<div class="hist-empty">Chưa có chiến báo. Hãy mô phỏng một trận trước.</div>`;
       return;
     }
     records.forEach((r) => {
@@ -2406,12 +2456,12 @@ export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, 
         <div class="hi-head">
           <span class="hi-time">${fmtTime(r.ts)}</span>
           <span class="hi-res ${r.result}">${RESULT_LABEL[r.result]}</span>
-          <span class="hi-rounds">${r.rounds}回合</span>
+          <span class="hi-rounds">${r.rounds} lượt</span>
         </div>
         <div class="hi-teams">
-          <span class="hi-red">${r.myTeam.join('、') || '空缺'}</span>
+          <span class="hi-red">${r.myTeam.map(heroNameVi).join(', ') || 'Trống'}</span>
           <span class="hi-vs">vs</span>
-          <span class="hi-blue">${r.enemyTeam.join('、') || '空缺'}</span>
+          <span class="hi-blue">${r.enemyTeam.map(heroNameVi).join(', ') || 'Trống'}</span>
         </div>
       `;
       item.onclick = () => {
@@ -2438,7 +2488,7 @@ export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, 
 
     const btnStats = document.createElement('button');
     btnStats.className = 'btn ghost';
-    btnStats.textContent = '统计';
+    btnStats.textContent = 'Thống kê';
     btnStats.onclick = () => {
       detail.innerHTML = '';
       const back = document.createElement('button');
@@ -2459,7 +2509,7 @@ export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, 
 
     const btnReuse = document.createElement('button');
     btnReuse.className = 'btn';
-    btnReuse.textContent = '复用队伍';
+    btnReuse.textContent = 'Dùng lại đội hình';
     btnReuse.title = '将本场红蓝双方的武将、战法与加点复制到配将区，便于快速实验';
     btnReuse.onclick = () => {
       onReuse?.(r.report);
@@ -2496,7 +2546,7 @@ export function openHistoryPanel(records: BattleRecord[], onClear?: () => void, 
     if (records.length === 0) return;
     records.length = 0;
     onClear?.();
-    detail.innerHTML = `<div class="hist-empty">从左侧选择一场战斗查看详情</div>`;
+    detail.innerHTML = `<div class="hist-empty">Chọn một trận bên trái để xem chi tiết</div>`;
     renderList();
   };
   mask.appendChild(modal);
@@ -2861,7 +2911,7 @@ export function openChenshouPicker(opts: {
         <div class="cs-alloc">${(['attack', 'defense', 'strategy', 'speed'] as const)
           .map(
             (k) => `<div class="cs-alloc-row">
-              <span class="cs-alloc-k">${{ attack: '攻击', defense: '防御', strategy: '谋略', speed: '速度' }[k]}</span>
+              <span class="cs-alloc-k">${statNamesVi[k]}</span>
               <button class="cs-alloc-btn" data-cs-dec="${k}">−</button>
               <b class="cs-alloc-v">${alloc[k]}</b>
               <button class="cs-alloc-btn" data-cs-inc="${k}">＋</button>

@@ -9,6 +9,7 @@ import { isHeroListed, isLearnableSkillListed, OFFLINE_MAIN_SKILLS } from '../sr
 import { chenshouStatPatch } from '../src/engine/chenshou';
 import type { ChenshouLoadout } from '../src/data/chenshouFeatures';
 import { asset } from './assets';
+import { skillTypesVi } from './vi';
 import heroesJson from './data/heroes.json';
 import portraitsJson from './data/portraits.json';
 import assetVerJson from './data/asset_ver.json';
@@ -329,12 +330,7 @@ export function heroIdOf(g: General): string {
 }
 
 /** 战法类型中文名 */
-export const SKILL_TYPE_NAME: Record<string, string> = {
-  passive: '被动',
-  command: '指挥',
-  active: '主动',
-  pursuit: '追击',
-};
+export const SKILL_TYPE_NAME: Record<string, string> = skillTypesVi;
 
 /** 战法判定顺序：被动(1) > 指挥(2) > 主动(3) > 追击(4) */
 export const SKILL_TYPE_ORDER: Record<string, number> = {

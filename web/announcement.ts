@@ -139,7 +139,7 @@ export function openAnnouncementPanel(): void {
   modal.className = 'modal page-modal announcement-modal';
   modal.innerHTML = `
     <div class="m-head">
-      <h3>更新公告<span class="an-cur">当前版本 v${esc(SITE_VERSION)}</span></h3>
+      <h3>Thông báo cập nhật<span class="an-cur">Phiên bản hiện tại v${esc(SITE_VERSION)}</span></h3>
       <span class="m-close">×</span>
     </div>
     <div class="m-body an-body">${renderAnnouncementBody(ANNOUNCEMENTS)}</div>

@@ -591,7 +591,7 @@ function startBattle(): void {
   const my = collectTeam('red');
   const enemy = collectTeam('blue');
   if (my.length === 0 || enemy.length === 0) {
-    errBox.textContent = '红蓝两队都至少需要 1 名武将';
+    errBox.textContent = 'Mỗi đội cần ít nhất một tướng.';
     return;
   }
   try {
@@ -606,7 +606,7 @@ function startBattle(): void {
     recordBattle(report, my, enemy);
     showReport(report);
   } catch (e) {
-    errBox.textContent = `模拟失败：${(e as Error).message}`;
+    errBox.textContent = `Lỗi mô phỏng: ${(e as Error).message}`;
   }
 }
 
@@ -642,7 +642,7 @@ function startPlayback(): void {
   const my = collectTeam('red');
   const enemy = collectTeam('blue');
   if (my.length === 0 || enemy.length === 0) {
-    errBox.textContent = '红蓝两队都至少需要 1 名武将';
+    errBox.textContent = 'Mỗi đội cần ít nhất một tướng.';
     return;
   }
   try {
@@ -660,7 +660,7 @@ function startPlayback(): void {
       },
     });
   } catch (e) {
-    errBox.textContent = `推演失败：${(e as Error).message}`;
+    errBox.textContent = `Lỗi phát diễn biến:${(e as Error).message}`;
   }
 }
 
@@ -701,7 +701,7 @@ function renderBattleView(report: BattleReport, mode: 'summary' | 'stats' | 'det
   const back = document.createElement('button');
   back.type = 'button';
   back.className = 'btn ghost btn-back';
-  back.textContent = '← 返回配将';
+  back.textContent = '← Về xếp đội';
   back.onclick = () => closeReportView();
   dock.appendChild(back);
 
@@ -709,19 +709,19 @@ function renderBattleView(report: BattleReport, mode: 'summary' | 'stats' | 'det
   // 这样「去掉顶栏」不等于「丢掉结果」；桌面端这条 `display:none`，底栏与改动前一致。
   const dockResult = document.createElement('span');
   dockResult.className = 'dock-result';
-  const resWord = report.result === 'win' ? '红队胜' : report.result === 'loss' ? '蓝队胜' : '平局';
+  const resWord = report.result === 'win' ? 'Đội đỏ thắng' : report.result === 'loss' ? 'Đội xanh thắng' : 'Hòa';
   const sum = (a: number[]): string => a.reduce((x, y) => x + y, 0).toLocaleString();
-  dockResult.textContent = `${resWord} · ${report.rounds} 回合`;
-  dockResult.title = `种子 ${report.seed} · 红队剩余 ${sum(report.finalMyTroops)} ｜ 蓝队剩余 ${sum(report.finalEnemyTroops)}`;
+  dockResult.textContent = `${resWord} · ${report.rounds} lượt`;
+  dockResult.title = `Mã ${report.seed} · Đội đỏ còn ${sum(report.finalMyTroops)} quân · Đội xanh còn ${sum(report.finalEnemyTroops)} quân`;
   dock.appendChild(dockResult);
 
   const tabs = document.createElement('nav');
   tabs.className = 'report-tabs';
-  tabs.setAttribute('aria-label', '战报视图');
+  tabs.setAttribute('aria-label', 'Chế độ xem chiến báo');
   const modes: Array<['summary' | 'stats' | 'detail', string]> = [
-    ['summary', '简略'],
-    ['stats', '统计'],
-    ['detail', '详情'],
+    ['summary', 'Tóm tắt'],
+    ['stats', 'Thống kê'],
+    ['detail', 'Chi tiết'],
   ];
   for (const [m, label] of modes) {
     const b = document.createElement('button');
@@ -738,7 +738,7 @@ function renderBattleView(report: BattleReport, mode: 'summary' | 'stats' | 'det
   const winRate = document.createElement('button');
   winRate.type = 'button';
   winRate.className = 'btn ghost';
-  winRate.textContent = '统计胜率';
+  winRate.textContent = 'Thống kê tỷ lệ thắng';
   winRate.title = `以当前双方队伍快速模拟 ${WIN_RATE_RUNS} 场：胜利 = 斩首胜；优势平 = 打满回合兵力占优或完全平；劣势平 = 打满回合兵力劣势；失败 = 斩首负；另出战损比（我方阵亡 ÷ 敌方阵亡，逐场求平均）`;
   winRate.onclick = () =>
     openWinRatePanel({
@@ -753,7 +753,7 @@ function renderBattleView(report: BattleReport, mode: 'summary' | 'stats' | 'det
   const again = document.createElement('button');
   again.type = 'button';
   again.className = 'btn primary';
-  again.textContent = '再打一场';
+  again.textContent = 'Đấu lại';
   again.onclick = () => {
     battleRoot.innerHTML = '';
     startBattle();
@@ -829,27 +829,27 @@ export function initApp(root?: HTMLElement): void {
     <img class="rate-logo" src="${asset('/rate-logo.png')}" alt="率" title="率土之滨" />
     <div class="pool-search" id="pool-search-slot"></div>
     <label class="season-pick" title="赛季模式：常规赛季＝引擎现状；北伐副本＝开启副将机制（主将四维 = 主将 70% + 副将 30%，副将主战法占主将第二战法格）">
-      <span class="season-label">赛季</span>
-      <select id="season-mode" aria-label="赛季模式">
-        <option value="classic">常规赛季</option>
-        <option value="beifa">北伐副本</option>
+      <span class="season-label">Mùa</span>
+      <select id="season-mode" aria-label="Chế độ mùa giải">
+        <option value="classic">Thường</option>
+        <option value="beifa">Bắc Phạt</option>
       </select>
     </label>
-    <nav class="app-nav" aria-label="功能">
-      <button type="button" class="nav-link" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6z"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3"/></svg>战报</button>
-      <button type="button" class="nav-link" data-nav="presets" title="预设：热门队伍一键上场，也能保存、搜索自己的预设"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10v17l-5-3.6-5 3.6z"/></svg>预设</button>
-      <button type="button" class="nav-link" data-nav="skills"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L6 13.5h4.5L10.5 21 18 10.5h-4.5z"/></svg>战法</button>
-      <button type="button" class="nav-link" data-nav="advisor" title="AI配将：和配将台同一页，来回切换不会中断"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>AI配将</button>
+    <nav class="app-nav" aria-label="Menu chức năng">
+      <button type="button" class="nav-link" data-nav="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17H6z"/><path d="M9 8.5h6M9 12.5h6M9 16.5h3"/></svg>Chiến báo</button>
+      <button type="button" class="nav-link" data-nav="presets" title="预设：热门队伍一键上场，也能保存、搜索自己的预设"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10v17l-5-3.6-5 3.6z"/></svg>Đội mẫu</button>
+      <button type="button" class="nav-link" data-nav="skills"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L6 13.5h4.5L10.5 21 18 10.5h-4.5z"/></svg>Chiến pháp</button>
+      <button type="button" class="nav-link" data-nav="advisor" title="AI配将：和配将台同一页，来回切换不会中断"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Tư vấn AI</button>
       <div class="nav-more">
-        <button type="button" class="nav-link nav-more-btn" aria-expanded="false" aria-haspopup="true" title="更多：伤害测试 / 教程 / 公告"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>更多</button>
+        <button type="button" class="nav-link nav-more-btn" aria-expanded="false" aria-haspopup="true" title="更多：伤害测试 / 教程 / 公告"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Thêm</button>
         <div class="nav-more-menu">
-          <button type="button" class="nav-link" data-nav="lab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>伤害测试</button>
-          <button type="button" class="nav-link" data-nav="tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c2.5-1.4 5-1.4 8 0 3-1.4 5.5-1.4 8 0v13.2c-2.5-1.4-5-1.4-8 0-3-1.4-5.5-1.4-8 0z"/><path d="M12 5.5v13.2"/></svg>教程</button>
-          <button type="button" class="nav-link" data-nav="notice" title="更新公告：每个版本的更新改动都在这里"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0111 0c0 5 2 6 2 6h-15s2-1 2-6z"/><path d="M10 18.5a2 2 0 004 0"/></svg>公告</button>
+          <button type="button" class="nav-link" data-nav="lab"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>Thử sát thương</button>
+          <button type="button" class="nav-link" data-nav="tutorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c2.5-1.4 5-1.4 8 0 3-1.4 5.5-1.4 8 0v13.2c-2.5-1.4-5-1.4-8 0-3-1.4-5.5-1.4-8 0z"/><path d="M12 5.5v13.2"/></svg>Hướng dẫn</button>
+          <button type="button" class="nav-link" data-nav="notice" title="更新公告：每个版本的更新改动都在这里"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 9a5.5 5.5 0 0111 0c0 5 2 6 2 6h-15s2-1 2-6z"/><path d="M10 18.5a2 2 0 004 0"/></svg>Thông báo</button>
         </div>
       </div>
     </nav>
-    <button type="button" class="header-settings" id="header-settings" title="设置（模型 / 额度 / 数据）——API key 只在这里" aria-label="设置">
+    <button type="button" class="header-settings" id="header-settings" title="设置（模型 / 额度 / 数据）——API key 只在这里" aria-label="Cài đặt">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M4.9 7.6l1.9 1.1M17.2 15.3l1.9 1.1M4.9 16.4l1.9-1.1M17.2 8.7l1.9-1.1"/></svg>
     </button>
   `;
@@ -871,15 +871,15 @@ export function initApp(root?: HTMLElement): void {
   controlBar = document.createElement('footer');
   controlBar.className = 'control-bar';
   controlBar.innerHTML = `
-    <label class="bar-seed" title="随机种子由系统自动生成，每次点击「开始模拟」都会更换">随机种子 <span class="fixed" id="seed-info">自动</span></label>
-    <label class="bar-rounds" title="最大回合固定为 8，不可调整">最大回合 <span class="fixed">8（固定）</span></label>
-    <label>我方士气 <input type="number" id="morale-red" value="${redMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
-    <label>敌方士气 <input type="number" id="morale-blue" value="${blueMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
-    <button type="button" class="foot-link" id="disclaimer-btn" title="声明：本项目为非官方作品，《率土之滨》的名称 / 立绘 / 战法文案 / 数值版权归网易所有，本项目不做任何商业使用">声明</button>
+    <label class="bar-seed" title="随机种子由系统自动生成，每次点击「开始模拟」都会更换">Mã ngẫu nhiên <span class="fixed" id="seed-info">Tự động</span></label>
+    <label class="bar-rounds" title="最大回合固定为 8，不可调整">Số lượt tối đa <span class="fixed">8 (cố định)</span></label>
+    <label>Sĩ khí đội đỏ <input type="number" id="morale-red" value="${redMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
+    <label>Sĩ khí đội xanh <input type="number" id="morale-blue" value="${blueMorale}" min="80" max="140" title="影响战法发动率：120 → 系数 1.12" /></label>
+    <button type="button" class="foot-link" id="disclaimer-btn" title="声明：本项目为非官方作品，《率土之滨》的名称 / 立绘 / 战法文案 / 数值版权归网易所有，本项目不做任何商业使用">Tuyên bố</button>
     <button type="button" class="build-tag" id="build-tag" title="主站版本（与公告同源）：点这里看更新公告。安卓打包号 versionName 见 android/app/build.gradle，两者不是同一个号">${BUILD_TAG}</button>
     <span class="spacer"></span>
-    <button id="deduce" class="btn ghost deduce" title="用战演录播片逐镜推演这一局：左右立绘对垒、中间演招、头像上浮恢复与状态">推演模拟</button>
-    <button id="start" class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16"/><path d="M6 5c3.5-1.2 7 .8 11 0v7c-4 .8-7.5-1.2-11 0"/></svg>开始模拟</button>
+    <button id="deduce" class="btn ghost deduce" title="用战演录播片逐镜推演这一局：左右立绘对垒、中间演招、头像上浮恢复与状态">Xem diễn biến</button>
+    <button id="start" class="btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16"/><path d="M6 5c3.5-1.2 7 .8 11 0v7c-4 .8-7.5-1.2-11 0"/></svg>Bắt đầu mô phỏng</button>
   `;
   app.appendChild(controlBar);
 
@@ -943,8 +943,8 @@ export function initApp(root?: HTMLElement): void {
       refresh();
       showNotice(
         seasonMode === 'beifa'
-          ? '已切到「北伐副本」：可在武将详情里佩戴副将（主将四维 = 主将 70% + 副将 30%）'
-          : '已切回「常规赛季」：副将配置保留，但不参与战斗合成'
+          ? 'Đã chuyển sang Bắc Phạt. Bạn có thể chọn phó tướng trong phần chi tiết tướng.'
+          : 'Đã về mùa thường. Cấu hình phó tướng được lưu cho mùa Bắc Phạt.'
       );
     });
   }
@@ -994,7 +994,7 @@ function enterLab(): void {
   labVisible = true;
   // 顶栏导航在实验室态变成「返回配将」（用户 2026-09-19：实验室内那行返回按钮已删，返回入口收到顶栏）
   const nav = app.querySelector<HTMLButtonElement>('[data-nav="lab"]');
-  if (nav) nav.textContent = '返回配将';
+  if (nav) nav.textContent = 'Về xếp đội';
 }
 
 /**
@@ -1053,7 +1053,7 @@ function exitLab(): void {
   if (battleWasVisible) battleRoot.style.display = '';
   labVisible = false;
   const nav = app.querySelector<HTMLButtonElement>('[data-nav="lab"]');
-  if (nav) nav.textContent = '伤害测试';
+  if (nav) nav.textContent = 'Thử sát thương';
   // 实验室的武将池把顶栏 .toolbar（搜索框 + 筛选）搬进了 #pool-search-slot，这里重渲染配将区，
   // 让主站的 toolbar 搬回顶栏 —— 否则回首页后顶栏搜索框还连着实验室那个已隐藏的池子
   refresh();

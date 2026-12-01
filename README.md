@@ -27,6 +27,21 @@
 
 ---
 
+## Bản tiếng Việt
+
+Bản Việt hóa của [trình mô phỏng gốc](https://github.com/ybytlai78-dev/stzb-battle-sim). Giao diện chính, tên tướng quen thuộc và tên chiến pháp có tiếng Việt. Kho chiến pháp có bản dịch mô tả ở cấp 1 và cấp tối đa, kèm nguyên văn tiếng Trung để đối chiếu.
+
+Sau khi clone, mở terminal trong thư mục repo và chạy:
+
+```bash
+npm ci
+npm run web
+```
+
+Mở địa chỉ local mà Vite in ra. Bản địa hóa dành cho học tập và chia sẻ phi thương mại. Xem điều kiện sử dụng và nguồn tư liệu trong [NOTICE.md](NOTICE.md).
+
+---
+
 ## 这是什么
 
 一个**网页版的战斗推演工具**。它把《率土之滨》的回合制战斗规则 —— 出手顺序、战法判定、伤害公式、状态与冲突 —— 还原成一套确定性引擎：配好队伍点一下就开始跑，8 回合给出可以逐条核对的战报。

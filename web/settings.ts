@@ -1,7 +1,7 @@
 /**
  * 全局「设置」面板 —— 主站顶栏 ⚙ 与 AI配将独立页共用**同一个弹窗**
  * ---------------------------------------------------------------------------
- * 设计口径：`docs/AI配将-页面布局设计.md` §6（① 模型接入 ② 额度与确认 ③ 我的 box ④ 数据 ⑤ 调试）
+ * 设计口径：`docs/AI配将-页面布局设计.md` §6（Kết nối mô hình Hạn mức và xác nhận Kho tướng và chiến pháp của tôi Dữ liệu Gỡ lỗi）
  * 真源：localStorage `dsh-advisor-settings-v1`（字段与旧抽屉逐字一致，迁移零成本）
  *
  * 纪律（需求③）：
@@ -140,54 +140,54 @@ function buildModal(): HTMLElement {
   mask.className = 'modal-mask';
   mask.id = 'advisor-settings-modal';
   mask.innerHTML = `
-    <div class="modal" role="dialog" aria-modal="true" aria-label="设置">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Cài đặt">
       <div class="m-head">
-        <h3>设置</h3>
-        <button type="button" class="m-close" data-set-close aria-label="关闭">×</button>
+        <h3>Cài đặt</h3>
+        <button type="button" class="m-close" data-set-close aria-label="Đóng">×</button>
       </div>
       <div class="m-body">
         <div class="set-group">
-          <div class="set-gh">① 模型接入</div>
+          <div class="set-gh">Kết nối mô hình</div>
           <div class="set-fields">
-            <label class="set-field wide">接口地址<input id="adv-base" type="text" /></label>
-            <label class="set-field">模型<input id="adv-model" type="text" /></label>
-            <label class="set-field">密钥<input id="adv-key" type="password" placeholder="sk-..." /></label>
+            <label class="set-field wide">Địa chỉ API<input id="adv-base" type="text" /></label>
+            <label class="set-field">Mô hình<input id="adv-model" type="text" /></label>
+            <label class="set-field">Khóa API<input id="adv-key" type="password" placeholder="sk-..." /></label>
           </div>
-          <p class="set-hint">密钥只存在本机浏览器里，直连厂商；本页不发往任何服务器。</p>
+          <p class="set-hint">Khóa API được lưu trong trình duyệt này và chỉ dùng để kết nối trực tiếp với nhà cung cấp.</p>
         </div>
         <div class="set-group">
-          <div class="set-gh">② 额度与确认</div>
+          <div class="set-gh">Hạn mức và xác nhận</div>
           <div class="set-fields">
-            <label class="set-field">调用次数上限<input id="adv-maxcalls" type="number" min="1" max="500" /></label>
-            <label class="set-field">场次上限<input id="adv-maxbattles" type="number" min="100" step="1000" /></label>
-            <label class="set-field">词元上限<input id="adv-maxtokens" type="number" min="1000" step="10000" /></label>
-            <label class="set-field">超过多少场先问<input id="adv-askfrom" type="number" min="1" step="500" /></label>
+            <label class="set-field">Số lần gọi tối đa<input id="adv-maxcalls" type="number" min="1" max="500" /></label>
+            <label class="set-field">Số trận tối đa<input id="adv-maxbattles" type="number" min="100" step="1000" /></label>
+            <label class="set-field">Số token tối đa<input id="adv-maxtokens" type="number" min="1000" step="10000" /></label>
+            <label class="set-field">Hỏi trước khi vượt số trận<input id="adv-askfrom" type="number" min="1" step="500" /></label>
           </div>
-          <label class="set-chk"><input id="adv-ask" type="checkbox" /> <span>长搜索先问我（报价 + 确认后才跑）</span></label>
+          <label class="set-chk"><input id="adv-ask" type="checkbox" /> <span>Ước tính chi phí và hỏi trước khi chạy tìm kiếm dài</span></label>
         </div>
         <div class="set-group">
-          <div class="set-gh">③ 我的 box</div>
-          <label class="set-chk"><input id="set-strict" type="checkbox" /> <span>严格按我的 box 推荐（与「我的 box」面板同一个开关，只有一份状态）：**配将搜索**只在你有的将法里选；方案里出现没有的将法会被标出来、不能一键应用（比较 / 测算不受它限制）</span></label>
+          <div class="set-gh">Kho tướng và chiến pháp của tôi</div>
+          <label class="set-chk"><input id="set-strict" type="checkbox" /> <span>Khi xếp đội cho tôi, chỉ tìm trong kho tướng và chiến pháp của tôi. Phương án dùng mục chưa sở hữu sẽ được đánh dấu và không thể áp dụng ngay. Bạn vẫn có thể dùng mục bất kỳ để so sánh hoặc tính toán.</span></label>
         </div>
         <div class="set-group">
-          <div class="set-gh">④ 数据</div>
+          <div class="set-gh">Dữ liệu</div>
           <div class="set-row">
-            <button type="button" class="btn ghost set-clear" data-clear="cache">清空跑批缓存</button>
-            <button type="button" class="btn ghost set-clear" data-clear="session">清空当前会话</button>
-            <button type="button" class="btn ghost set-clear" data-clear="profile">清空偏好档案</button>
-            <button type="button" class="btn ghost set-clear" data-clear="box">清空我的 box</button>
+            <button type="button" class="btn ghost set-clear" data-clear="cache">Xóa bộ nhớ đệm mô phỏng</button>
+            <button type="button" class="btn ghost set-clear" data-clear="session">Xóa phiên hiện tại</button>
+            <button type="button" class="btn ghost set-clear" data-clear="profile">Xóa hồ sơ tùy chọn</button>
+            <button type="button" class="btn ghost set-clear" data-clear="box">Xóa kho của tôi</button>
           </div>
-          <p class="set-hint">键名：<code>${CACHE_KEY}</code> / <code>${SESSION_KEY}</code> / <code>${PROFILE_KEY}</code> / <code>${BOX_KEY}</code></p>
+          <p class="set-hint">Khóa lưu trữ <code>${CACHE_KEY}</code> / <code>${SESSION_KEY}</code> / <code>${PROFILE_KEY}</code> / <code>${BOX_KEY}</code></p>
         </div>
         <div class="set-group">
-          <div class="set-gh">⑤ 调试</div>
-          <label class="set-chk"><input id="set-fake" type="checkbox" /> <span>干跑（不联网、不花 token，链路完全一样）</span></label>
+          <div class="set-gh">Gỡ lỗi</div>
+          <label class="set-chk"><input id="set-fake" type="checkbox" /> <span>Chạy thử cùng quy trình ở chế độ ngoại tuyến, không dùng token</span></label>
         </div>
       </div>
       <div class="m-foot">
-        <span class="set-hint">改动即时生效并落盘</span>
+        <span class="set-hint">Thay đổi có hiệu lực ngay và được lưu tự động</span>
         <span style="flex:1 1 auto"></span>
-        <button type="button" class="btn beige" data-set-close>完成</button>
+        <button type="button" class="btn beige" data-set-close>Xong</button>
       </div>
     </div>`;
   document.body.appendChild(mask);

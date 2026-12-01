@@ -27,42 +27,45 @@ export const ISSUE_URL = `${REPO_URL}/issues`;
 export function renderDisclaimerBody(): string {
   return `
     <p class="dp-lead">
-      本页是玩家自制的<strong>非官方</strong>技术研究与学习作品，与<strong>网易公司及其关联方</strong>
-      （《率土之滨》的开发与运营方，NetEase）<strong>没有任何关系</strong>，未获其授权、认可或赞助；
-      它不是游戏客户端、私服或外挂，不提供任何游戏服务，也不冒充官方客户端。
+      Đây là dự án nghiên cứu và học tập <strong>không chính thức</strong> do người chơi tự làm.
+      Dự án không liên kết với <strong>NetEase và các bên liên quan</strong>, đơn vị phát triển và vận hành
+      trò chơi <cite>率土之滨</cite>, và chưa được họ cấp phép, công nhận hay tài trợ.
+      Dự án không phải ứng dụng trò chơi, máy chủ riêng hay công cụ gian lận, không cung cấp dịch vụ trò chơi
+      và không mạo danh ứng dụng chính thức.
     </p>
 
-    <h4 class="dp-h">一、素材版权</h4>
+    <h4 class="dp-h">1. Bản quyền tư liệu</h4>
     <ul class="dp-list">
-      <li>《率土之滨》相关的名称、武将、立绘、标识、战法文案、数值与官方数据表等素材，版权归权利方所有。</li>
-      <li>这些素材<strong>不适用本项目的 MIT 许可证</strong>；MIT 只覆盖本项目自己编写的代码。</li>
-      <li>本站与仓库<strong>确实包含官方素材</strong>（武将立绘与小头像来自网易官方 CDN、官方「率」标识、由官方公开页面与其服务端 JSON 生成的数据与文案），它们仅服务于本项目的功能演示：
-        请勿用于本项目以外的用途、请勿单独再分发，也请勿用于训练模型或构建数据集。</li>
+      <li>Tên gọi, tướng, hình minh họa, biểu trưng, mô tả chiến pháp, chỉ số và bảng dữ liệu chính thức của <cite>率土之滨</cite> thuộc về chủ sở hữu quyền.</li>
+      <li><strong>Giấy phép MIT không áp dụng cho các tư liệu này.</strong> Giấy phép chỉ áp dụng cho mã do dự án tự viết.</li>
+      <li>Trang web và kho mã có chứa <strong>tư liệu chính thức</strong>, gồm ảnh tướng và ảnh đại diện từ CDN của NetEase, biểu trưng 「率」, cùng dữ liệu và văn bản từ các trang công khai và dữ liệu JSON trên máy chủ chính thức.
+        Tư liệu chỉ dùng để minh họa tính năng của dự án. Vui lòng không dùng ngoài dự án, phân phối riêng, huấn luyện mô hình hoặc xây dựng tập dữ liệu.</li>
     </ul>
 
-    <h4 class="dp-h">二、使用限制</h4>
+    <h4 class="dp-h">2. Giới hạn sử dụng</h4>
     <ul class="dp-list">
-      <li>仅供学习交流与个人非商业使用；<strong>严禁任何形式的盈利</strong>：售卖本项目或整合包、付费下载或付费分发、收费服务器或收费代开，以及广告 / 打赏 / 会员 / 赞助等任何变现方式与其他商业用途。</li>
-      <li>转载或分享请保留本声明与出处链接，不得移除、隐藏或篡改后再分发。</li>
+      <li>Chỉ dùng để học tập, trao đổi và phục vụ mục đích cá nhân phi thương mại. <strong>Nghiêm cấm mọi hình thức kiếm tiền</strong>, gồm bán dự án hoặc gói tích hợp, thu phí tải xuống hoặc phân phối, thu phí máy chủ hoặc dịch vụ vận hành hộ, quảng cáo, nhận tiền ủng hộ, thu phí thành viên, tài trợ và các mục đích thương mại khác.</li>
+      <li>Khi đăng lại hoặc chia sẻ, hãy giữ nguyên tuyên bố này và liên kết nguồn. Không xóa, ẩn hoặc sửa chúng trước khi phân phối lại.</li>
     </ul>
 
-    <h4 class="dp-h">三、权利人异议处理</h4>
+    <h4 class="dp-h">3. Xử lý khiếu nại của chủ sở hữu quyền</h4>
     <ul class="dp-list">
-      <li>权利人如认为本项目侵犯其权益，请到
+      <li>Nếu cho rằng dự án xâm phạm quyền của mình, chủ sở hữu quyền có thể liên hệ qua
         <a href="${ISSUE_URL}" target="_blank" rel="noopener noreferrer">GitHub Issues</a>
-        联系并提供权利凭证；收到有效通知后我们会<strong>立即删除 / 下架</strong>相关内容 —— 仓库文件与线上站点一并处理，
-        不拿「当前文件已删除」推诿（素材若已进入 git 历史，按权利人要求重写历史或整仓下架）。</li>
+        và cung cấp bằng chứng về quyền sở hữu. Khi nhận được thông báo hợp lệ, dự án sẽ <strong>gỡ ngay</strong>
+        nội dung liên quan khỏi cả kho mã và trang web. Nếu tư liệu còn trong lịch sử Git, dự án sẽ viết lại
+        lịch sử hoặc gỡ toàn bộ kho mã theo yêu cầu của chủ sở hữu quyền.</li>
     </ul>
 
-    <h4 class="dp-h">四、免责</h4>
+    <h4 class="dp-h">4. Miễn trừ trách nhiệm</h4>
     <ul class="dp-list">
-      <li>本项目按「现状」提供，不提供任何担保；所有数值、公式与模拟结果都是研究性还原，<strong>不代表官方数据或官方口径</strong>，使用风险自负。</li>
+      <li>Dự án được cung cấp theo hiện trạng và không kèm bảo đảm. Các chỉ số, công thức và kết quả mô phỏng được dựng lại để nghiên cứu và <strong>không đại diện cho dữ liệu hay cách tính chính thức</strong>. Người dùng tự chịu rủi ro khi sử dụng.</li>
     </ul>
 
     <p class="dp-foot">
-      完整条款与素材清单见仓库根目录的 <strong>NOTICE.md</strong>（
-      <a href="${REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>）；
-      代码许可见 <strong>LICENSE</strong>（MIT）。
+      Xem đầy đủ điều khoản và danh sách tư liệu trong <strong>NOTICE.md</strong> của
+      <a href="${REPO_URL}" target="_blank" rel="noopener noreferrer">kho mã GitHub</a>.
+      Giấy phép mã nguồn nằm trong <strong>LICENSE</strong> (MIT).
     </p>
   `;
 }
@@ -105,7 +108,7 @@ export function openDisclaimerPanel(): void {
   modal.className = 'modal page-modal disclaimer-modal';
   modal.innerHTML = `
     <div class="m-head">
-      <h3>声明<span class="dp-cur">非官方作品 · v${SITE_VERSION}</span></h3>
+      <h3>Tuyên bố<span class="dp-cur">Dự án không chính thức · v${SITE_VERSION}</span></h3>
       <span class="m-close">×</span>
     </div>
     <div class="m-body dp-body">${renderDisclaimerBody()}</div>

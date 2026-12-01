@@ -19,6 +19,7 @@ import { TREASURES_BY_ID, AFFIXES } from '../src/data/treasures';
 import { SECONDARY_TROOPS } from '../src/engine/secondaryTroop';
 import { openPresetUploadDialog, type PresetScanSaveInput } from './presetUpload';
 import type { SlotState } from './teamEditor';
+import { skillNameVi } from './vi';
 
 /** 面板动作结果：`error` 有值 = 失败（面板内提示），`presetId` = 新建/覆盖后的预设（自动选中） */
 export interface PresetActionResult {
@@ -142,7 +143,7 @@ export function slotDetailHtml(slot: SlotState, i: number): string {
   const skills = skillNames(slot);
   const skillHtml = skills.length
     ? skills
-        .map((s) => `<span class="pd-skill${s.main ? ' main' : ''}" data-grade="${s.grade}" title="${s.main ? '主战法' : '装配战法'}">${s.name}</span>`)
+        .map((s) => `<span class="pd-skill${s.main ? ' main' : ''}" data-grade="${s.grade}" title="${s.main ? 'Chiến pháp chính' : 'Chiến pháp trang bị'}">${skillNameVi(s.name)}</span>`)
         .join('')
     : `<span class="pd-skill none">无战法（主战法未实装）</span>`;
   return `<div class="pd-slot">
@@ -181,7 +182,7 @@ export function openPresetNameDialog(opts: {
     <div class="m-head"><h3>${opts.title}</h3><span class="m-close">×</span></div>
     <div class="m-body">
       <div class="pn-hint">${opts.hint ?? '给这支队伍取个名字（如「双减魏智」「战磐魏智」），下次可直接上场'}</div>
-      <input class="pn-input" type="text" maxlength="20" placeholder="${opts.placeholder ?? '预设名'}" />
+      <input class="pn-input" type="text" maxlength="20" placeholder="${opts.placeholder ?? 'Tên đội mẫu'}" />
       <div class="pn-error"></div>
     </div>
     <div class="m-foot">
@@ -237,18 +238,18 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
   modal.className = 'modal page-modal preset-modal';
   // 「上传图片」入口在标题行右端（× 左边，用户 2026-10-21 在截图上标注的位置）
   const uploadBtn = deps.saveScanned
-    ? '<button class="btn beige preset-upload" type="button" title="上传游戏「阵容详情」截图，自动识别三将 / 红度 / 战法，确认后存进「我的预设」">上传图片</button>'
+    ? '<button class="btn beige preset-upload" type="button" title="上传游戏「阵容详情」截图，自动识别三将 / 红度 / 战法，确认后存进「我的预设」">Tải ảnh lên</button>'
     : '';
   modal.innerHTML = `
     <div class="m-head">
-      <h3>预设</h3>
-      <input class="preset-search" type="text" placeholder="搜索预设名 / 武将名 / #编号…" />
+      <h3>Đội mẫu</h3>
+      <input class="preset-search" type="text" placeholder="Tìm tên đội, tên tướng hoặc #mã…" />
       ${uploadBtn}
       <span class="m-close">×</span>
     </div>
     <div class="m-body preset-body">
       <div class="preset-col">
-        <div class="preset-tabs" role="tablist" aria-label="预设来源"></div>
+        <div class="preset-tabs" role="tablist" aria-label="Nguồn đội mẫu"></div>
         <div class="preset-list"></div>
       </div>
       <div class="preset-detail"></div>
@@ -256,9 +257,9 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
     <div class="m-foot preset-foot">
       <span class="preset-count"></span>
       <span class="spacer"></span>
-      <button class="btn beige preset-save" data-side="red" type="button">保存红队</button>
-      <button class="btn beige preset-save" data-side="blue" type="button">保存蓝队</button>
-      <button class="btn beige preset-done" type="button">完成</button>
+      <button class="btn beige preset-save" data-side="red" type="button">Lưu đội đỏ</button>
+      <button class="btn beige preset-save" data-side="blue" type="button">Lưu đội xanh</button>
+      <button class="btn beige preset-done" type="button">Xong</button>
     </div>
   `;
   const tabsBar = modal.querySelector('.preset-tabs') as HTMLElement;
@@ -400,22 +401,22 @@ export function openPresetPanel(deps: PresetPanelDeps): PresetPanelHandle {
     // 木桩模式（从实验室打开）＝「设为木桩队伍」当主按钮（金色 btn），上场按钮退成米黄 beige（用户 2026-09-22 按键标准）
     const primaryApply = (side: TeamSide): string => (preset.side === side && !deps.dummyMode ? '' : ' beige');
     const dummyBtn = deps.useAsDummy
-      ? `<button class="btn${deps.dummyMode ? '' : ' beige'}" data-act="dummy" type="button" title="把这支队伍设为伤害测试的木桩对手，并直接进入伤害测试实验室（可随时「切回侍卫」）">设为木桩队伍</button>`
+      ? `<button class="btn${deps.dummyMode ? '' : ' beige'}" data-act="dummy" type="button" title="把这支队伍设为伤害测试的木桩对手，并直接进入伤害测试实验室（可随时「切回侍卫」）">Dùng làm đội mục tiêu</button>`
       : '';
     // 内置热门是固定层：只能上场 / 设为木桩 / 另存为我的预设，不提供改名与删除（用户 2026-10-16 口径）
     const copyBtn =
       hot && deps.saveAsMine
-        ? `<button class="btn beige" data-act="copy" type="button" title="把这支热门队伍复制成你自己的预设，之后可自由修改">另存为我的预设</button>`
+        ? `<button class="btn beige" data-act="copy" type="button" title="把这支热门队伍复制成你自己的预设，之后可自由修改">Lưu vào đội mẫu của tôi</button>`
         : '';
     const editBtns = hot
       ? ''
       : `
-      <button class="btn beige" data-act="rename" type="button">重命名</button>
-      <button class="btn beige danger" data-act="remove" type="button">${armedDelete ? '再点一次确认删除' : '删除'}</button>
+      <button class="btn beige" data-act="rename" type="button">Đổi tên</button>
+      <button class="btn beige danger" data-act="remove" type="button">${armedDelete ? 'Nhấn lại để xác nhận xóa' : 'Xóa'}</button>
     `;
     actions.innerHTML = `
-      <button class="btn${primaryApply('red')}" data-act="apply-red" type="button">上场到红队</button>
-      <button class="btn${primaryApply('blue')}" data-act="apply-blue" type="button">上场到蓝队</button>
+      <button class="btn${primaryApply('red')}" data-act="apply-red" type="button">Dùng cho đội đỏ</button>
+      <button class="btn${primaryApply('blue')}" data-act="apply-blue" type="button">Dùng cho đội xanh</button>
       ${dummyBtn}
       ${copyBtn}
       ${editBtns}
